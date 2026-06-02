@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SplitEasy · Web</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #F6F8F7; }
+  #root { min-height: 100vh; }
+
+  .se-web { min-height: 100vh; display: flex; color: #1E2B28; }
+
+  /* ── Sidebar ── */
+  .se-sidebar {
+    width: 256px; flex-shrink: 0; min-height: 100vh; padding: 26px 18px 22px;
+    background: #fff; border-right: 1px solid var(--se-line, #EAEFED);
+    display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+  }
+  .se-navbtn {
+    display: flex; align-items: center; gap: 13px; width: 100%; padding: 12px 14px;
+    border: none; border-radius: calc(var(--se-rk,1) * 13px); cursor: pointer; text-align: left;
+    font-family: 'Nunito', sans-serif; transition: background .15s;
+  }
+  .se-navbtn:hover { background: #F6F8F7; }
+  .se-newtrip {
+    display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
+    margin-top: 22px; padding: 14px; border: none; border-radius: calc(var(--se-rk,1) * 15px);
+    background: var(--se-mint, #1FC9A0); color: #fff; cursor: pointer; font-family: 'Nunito', sans-serif;
+    box-shadow: 0 8px 20px rgba(31,201,160,.38); transition: transform .12s, box-shadow .2s;
+  }
+  .se-newtrip:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(31,201,160,.45); }
+  .se-userchip {
+    display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px;
+    border: 1px solid var(--se-line,#EAEFED); border-radius: calc(var(--se-rk,1) * 15px);
+    background: #fff; cursor: pointer; font-family: 'Nunito', sans-serif; transition: background .15s;
+  }
+  .se-userchip:hover { background: #F6F8F7; }
+
+  /* ── Main ── */
+  .se-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .se-page { max-width: 1120px; width: 100%; margin: 0 auto; padding: 38px 40px 80px; }
+  .se-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+  .se-pagehead h1 { white-space: nowrap; }
+
+  .se-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border: none; border-radius: calc(var(--se-rk,1) * 15px);
+    background: var(--se-mint,#1FC9A0); color: #fff; font-weight: 700; font-size: 15px;
+    font-family: 'Fredoka', sans-serif; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 10px 24px rgba(31,201,160,.4); transition: transform .12s, box-shadow .2s;
+  }
+  .se-cta:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(31,201,160,.48); }
+  .se-ghostbtn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    padding: 12px 18px; border: none; border-radius: calc(var(--se-rk,1) * 14px);
+    background: var(--se-mint-soft,#E6F8F2); color: var(--se-mint-dk,#12A382); font-weight: 800; font-size: 14.5px;
+    font-family: 'Nunito', sans-serif; cursor: pointer; white-space: nowrap; transition: filter .15s;
+  }
+  .se-ghostbtn:hover { filter: brightness(.97); }
+  .se-dangerbtn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 18px; border: none; border-radius: calc(var(--se-rk,1) * 14px);
+    background: #FFE9E5; color: #FF7A6B; font-weight: 800; font-size: 14.5px;
+    font-family: 'Nunito', sans-serif; cursor: pointer; transition: filter .15s;
+  }
+  .se-dangerbtn:hover { filter: brightness(.97); }
+  .se-iconbtn {
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: calc(var(--se-rk,1) * 13px);
+    background: #fff; border: 1px solid var(--se-line,#EAEFED); display: flex; align-items: center;
+    justify-content: center; cursor: pointer; transition: background .15s;
+  }
+  .se-iconbtn:hover { background: #F6F8F7; }
+
+  /* ── Cards ── */
+  .se-card { transition: transform .14s, box-shadow .2s; }
+  .se-card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(30,43,40,.10) !important; }
+  .se-cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+  /* ── Hero ── */
+  .se-herorow { display: flex; gap: 16px; align-items: stretch; }
+  .se-hero {
+    flex: 1.4; position: relative; overflow: hidden; color: #fff;
+    background: var(--se-mint,#1FC9A0); border-radius: calc(var(--se-rk,1) * 24px); padding: 24px 26px;
+    box-shadow: 0 14px 30px rgba(31,201,160,.32);
+  }
+  .se-herochip { background: rgba(255,255,255,.2); color: #fff; font-size: 12.5px; font-weight: 800; padding: 7px 13px; border-radius: calc(var(--se-rk,1) * 10px); }
+  .se-herostats { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── Trip detail two-col ── */
+  .se-triplayout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; margin-top: 26px; align-items: start; }
+  .se-rail { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px; }
+  .se-railhero { background: var(--se-mint,#1FC9A0); color: #fff; border-radius: calc(var(--se-rk,1) * 20px); padding: 20px; box-shadow: 0 12px 26px rgba(31,201,160,.3); }
+  .se-backbtn { display: none; }
+
+  .se-tabs { display: inline-flex; background: var(--se-line,#EAEFED); border-radius: calc(var(--se-rk,1) * 14px); padding: 4px; gap: 4px; }
+  .se-tab {
+    display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px; border: none; cursor: pointer;
+    border-radius: calc(var(--se-rk,1) * 11px); background: transparent; color: #8A9994; font-weight: 700; font-size: 14.5px;
+    font-family: 'Nunito', sans-serif; transition: all .15s;
+  }
+  .se-tab.on { background: #fff; color: #1E2B28; font-weight: 800; box-shadow: 0 2px 6px rgba(30,43,40,.10); }
+
+  .se-exprow {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0;
+    background: none; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; transition: opacity .12s;
+  }
+  .se-exprow:hover { opacity: .72; }
+  .se-settlebtn {
+    border: none; padding: 9px 16px; border-radius: calc(var(--se-rk,1) * 11px); font-weight: 800; font-size: 13.5px;
+    font-family: 'Nunito', sans-serif; cursor: pointer; flex-shrink: 0; transition: filter .15s;
+  }
+  .se-settlebtn:hover { filter: brightness(.96); }
+
+  /* ── Mobile top + bottom nav (hidden on desktop) ── */
+  .se-mobiletop { display: none; }
+  .se-mobilenav { display: none; }
+
+  /* ── Modal ── */
+  .se-overlay {
+    position: fixed; inset: 0; background: rgba(30,43,40,.5); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; z-index: 100; padding: 24px;
+    animation: se-fade .2s ease;
+  }
+  .se-modal {
+    background: #fff; border-radius: 26px; width: 100%; max-width: 440px; max-height: 90vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 80px rgba(30,43,40,.3);
+    animation: se-rise .25s cubic-bezier(.2,.8,.3,1);
+  }
+  .se-modal-wide { max-width: 520px; }
+  .se-modalbody { padding: 24px; overflow-y: auto; }
+  .se-modalfoot { padding: 16px 24px; border-top: 1px solid var(--se-line,#EAEFED); display: flex; gap: 12px; }
+
+  @keyframes se-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes se-rise { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  /* ════ TABLET ════ */
+  @media (max-width: 1040px) {
+    .se-triplayout { grid-template-columns: 1fr; }
+    .se-rail { position: static; flex-direction: column; }
+    .se-herorow { flex-direction: column; }
+    .se-herostats { flex-direction: row; }
+  }
+  @media (max-width: 880px) {
+    .se-sidebar { width: 76px; padding: 22px 12px; align-items: center; }
+    .se-sidebar .se-logo-text, .se-navbtn span, .se-newtrip span, .se-userchip > div, .se-userchip > svg { display: none; }
+    .se-navbtn { justify-content: center; padding: 13px; }
+    .se-newtrip { padding: 13px; }
+    .se-userchip { justify-content: center; padding: 8px; }
+    .se-page { padding: 30px 26px 80px; }
+  }
+
+  /* ════ MOBILE ════ */
+  @media (max-width: 640px) {
+    .se-sidebar { display: none; }
+    .se-mobiletop {
+      display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+      position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.9);
+      backdrop-filter: blur(14px); border-bottom: 1px solid var(--se-line,#EAEFED);
+    }
+    .se-mobilenav {
+      display: flex; align-items: center; justify-content: space-around;
+      position: sticky; bottom: 0; z-index: 50; padding: 10px 8px 14px;
+      background: rgba(255,255,255,.92); backdrop-filter: blur(16px); border-top: 1px solid var(--se-line,#EAEFED);
+    }
+    .se-page { padding: 22px 18px 28px; }
+    .se-pagehead h1 { font-size: 26px !important; }
+    .se-herostats { flex-direction: row; }
+    .se-cardgrid { grid-template-columns: 1fr; }
+    .se-backbtn { display: flex !important; }
+    .se-cta { padding: 12px 16px; font-size: 14px; }
+    .se-modal { max-width: 100%; border-radius: 24px 24px 0 0; max-height: 92vh; align-self: flex-end; }
+    .se-overlay { padding: 0; align-items: flex-end; }
+    @keyframes se-rise { from { opacity: .5; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="spliteasy-ui.jsx"></script>
+<script type="text/babel" src="web-shell.jsx"></script>
+<script type="text/babel" src="web-screens.jsx"></script>
+<script type="text/babel" src="web-modals.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useCallback } = React;
+
+const ACCENTS = [
+  ['#1FC9A0', '#12A382', '#E6F8F2', '#D2F1E8'],
+  ['#13B97D', '#0B8F5E', '#E4F7EE', '#CFEFE0'],
+  ['#16B0B5', '#0C8589', '#E2F6F6', '#CBEEEE'],
+  ['#46B86A', '#2C9A4C', '#EAF7EC', '#D6EFD9'],
+];
+const RK = { Suaves: 0.55, Medias: 1, Redondas: 1.5 };
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accent": [
+    "#1FC9A0",
+    "#12A382",
+    "#E6F8F2",
+    "#D2F1E8"
+  ],
+  "corners": "Suaves"
+}/*EDITMODE-END*/;
+
+function App() {
+  const [nav, setNav] = useState({ view: 'home', tripId: 'tulum', tab: 'exp', modal: null });
+  const go = useCallback((patch) => {
+    setNav((prev) => {
+      // navigating views closes any modal unless patch sets one
+      const next = { ...prev, ...patch };
+      if (!('modal' in patch) && ('view' in patch)) next.modal = null;
+      return next;
+    });
+    if (patch.view) window.scrollTo({ top: 0 });
+  }, []);
+
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  useEffect(() => {
+    const r = document.documentElement.style;
+    const a = t.accent || ACCENTS[0];
+    r.setProperty('--se-mint', a[0]); r.setProperty('--se-mint-dk', a[1]);
+    r.setProperty('--se-mint-soft', a[2]); r.setProperty('--se-mint-tint', a[3]);
+    r.setProperty('--se-line', '#EAEFED');
+    r.setProperty('--se-rk', String(RK[t.corners] ?? 1));
+  }, [t.accent, t.corners]);
+
+  // esc closes modal
+  useEffect(() => {
+    const h = (e) => { if (e.key === 'Escape') go({ modal: null }); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [go]);
+
+  const View = { home: HomeView, trip: TripView, saldos: SaldosView, perfil: PerfilView, actividad: ActividadView }[nav.view] || HomeView;
+
+  return (
+    <NavContext.Provider value={{ nav, go }}>
+      <div className="se-web">
+        <Sidebar />
+        <div className="se-main">
+          <MobileTop />
+          <View />
+          <MobileNav />
+        </div>
+        <ModalHost />
+      </div>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Marca" />
+        <TweakColor label="Acento" value={t.accent} options={ACCENTS} onChange={(v) => setTweak('accent', v)} />
+        <TweakRadio label="Esquinas" value={t.corners} options={['Suaves', 'Medias', 'Redondas']} onChange={(v) => setTweak('corners', v)} />
+      </TweaksPanel>
+    </NavContext.Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

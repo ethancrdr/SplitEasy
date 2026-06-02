@@ -1,0 +1,386 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&display=swap');
+
+@layer base {
+  :root {
+    /* ===== Surface — Soft Structuralism ===== */
+    --bg: #F4F4F1;
+    --bg-elevated: #FAFAF7;
+    --surface: #FFFFFF;
+    --surface-2: #F7F7F4;
+    --foreground: #0A0A0A;
+    --foreground-soft: #2A2A2A;
+    --muted: #6B6B6B;
+    --muted-soft: #9A9A9A;
+    --border: #E8E8E3;
+    --border-soft: #F0F0EB;
+
+    /* ===== Mint (preserved from existing) ===== */
+    --primary: #1FC9A0;
+    --primary-dk: #0A8A6A;
+    --primary-soft: #E6F8F2;
+    --primary-tint: #D2F1E8;
+    --primary-foreground: #FFFFFF;
+
+    /* ===== Coral ===== */
+    --destructive: #FF7A6B;
+    --destructive-soft: #FFE9E5;
+
+    /* ===== Radii — soft structuralism uses larger squircle ===== */
+    --radius: 20px;
+    --radius-sm: 12px;
+    --radius-lg: 32px;
+    --radius-xl: 44px;
+    --radius-pill: 999px;
+
+    /* ===== Motion — Spring physics ===== */
+    --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-drawer: cubic-bezier(0.87, 0, 0.13, 1);
+  }
+
+  .dark {
+    /* ===== Surface — Soft Structuralism (Inverted) ===== */
+    --bg: #0A0A0A;
+    --bg-elevated: #141414;
+    --surface: #161616;
+    --surface-2: #1C1C1C;
+    --foreground: #F5F5F2;
+    --foreground-soft: #E0E0DC;
+    --muted: #8A8A8A;
+    --muted-soft: #6B6B6B;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-soft: rgba(255, 255, 255, 0.04);
+
+    /* ===== Mint (preserved, slightly brighter for dark surfaces) ===== */
+    --primary: #2DDBB0;
+    --primary-dk: #1FC9A0;
+    --primary-soft: rgba(31, 201, 160, 0.12);
+    --primary-tint: rgba(31, 201, 160, 0.18);
+    --primary-foreground: #0A0A0A;
+
+    /* ===== Coral (preserved) ===== */
+    --destructive: #FF8A7C;
+    --destructive-soft: rgba(255, 122, 107, 0.14);
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--foreground);
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+  }
+
+  /* Display — Plus Jakarta for high-contrast grotesque headings */
+  .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-feature-settings: 'cv11', 'ss01';
+    letter-spacing: -0.035em;
+  }
+
+  /* Editorial — Instrument Serif for luxury accents */
+  .font-editorial {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+
+  /* Numeric with tabular */
+  .font-numeric {
+    font-family: 'Geist', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'cv11', 'tnum';
+    letter-spacing: -0.02em;
+  }
+
+  /* Eyebrow tag — micro pill */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--foreground-soft);
+  }
+
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(31, 201, 160, 0.18);
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-soft);
+  }
+}
+
+@layer utilities {
+  /* === Soft diffused ambient shadow — premium cards === */
+  .shadow-float {
+    box-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.04),
+      0 2px 4px rgba(0, 0, 0, 0.04),
+      0 4px 12px rgba(0, 0, 0, 0.04),
+      0 12px 32px rgba(0, 0, 0, 0.06);
+  }
+
+  .dark .shadow-float {
+    box-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.40),
+      0 2px 4px rgba(0, 0, 0, 0.30),
+      0 4px 12px rgba(0, 0, 0, 0.30),
+      0 12px 32px rgba(0, 0, 0, 0.40);
+  }
+
+  .shadow-island {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.05),
+      0 8px 20px rgba(0, 0, 0, 0.08),
+      0 20px 50px rgba(0, 0, 0, 0.06);
+  }
+
+  .dark .shadow-island {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.50),
+      0 8px 20px rgba(0, 0, 0, 0.45),
+      0 20px 50px rgba(0, 0, 0, 0.40);
+  }
+
+  .shadow-deep {
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.06),
+      0 12px 28px rgba(0, 0, 0, 0.10),
+      0 32px 80px rgba(0, 0, 0, 0.08);
+  }
+
+  .dark .shadow-deep {
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.60),
+      0 12px 28px rgba(0, 0, 0, 0.55),
+      0 32px 80px rgba(0, 0, 0, 0.50);
+  }
+
+  .shadow-mint {
+    box-shadow:
+      0 1px 1px rgba(31, 201, 160, 0.10),
+      0 8px 24px rgba(31, 201, 160, 0.20),
+      0 20px 48px rgba(31, 201, 160, 0.18);
+  }
+
+  .shadow-inset-bevel {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.04);
+  }
+
+  .dark .shadow-inset-bevel {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.04),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.40);
+  }
+
+  /* Grain — fixed overlay only */
+  .grain-overlay::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+  }
+
+  .dark .grain-overlay::before {
+    opacity: 0.04;
+    mix-blend-mode: screen;
+  }
+
+  /* === Skeleton shimmer — soft sweep === */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.04) 0%,
+      rgba(0, 0, 0, 0.08) 50%,
+      rgba(0, 0, 0, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .dark .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.10) 50%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+  }
+
+  /* === Hairline border — 1px solid with a fade === */
+  .hairline {
+    border: 1px solid var(--border);
+  }
+
+  .hairline-soft {
+    border: 1px solid var(--border-soft);
+  }
+
+  /* === Cinematic entry helpers === */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px) blur(8px);
+    transition:
+      opacity 900ms var(--ease-out-expo),
+      transform 900ms var(--ease-out-expo),
+      filter 900ms var(--ease-out-expo);
+    will-change: transform, opacity;
+  }
+
+  .reveal.in-view {
+    opacity: 1;
+    transform: translateY(0) blur(0);
+    filter: none;
+  }
+
+  /* Stagger helpers */
+  .stagger-1 { transition-delay: 60ms; }
+  .stagger-2 { transition-delay: 120ms; }
+  .stagger-3 { transition-delay: 180ms; }
+  .stagger-4 { transition-delay: 240ms; }
+  .stagger-5 { transition-delay: 300ms; }
+  .stagger-6 { transition-delay: 360ms; }
+
+  /* === Text balance & pretty === */
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+
+  /* === Magnetic button outer shell === */
+  .btn-mint-outer {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 1px 1px rgba(31, 201, 160, 0.20),
+      0 8px 24px rgba(31, 201, 160, 0.32),
+      0 20px 48px rgba(31, 201, 160, 0.20);
+    transition: transform 500ms var(--ease-fluid),
+      box-shadow 500ms var(--ease-fluid);
+  }
+  .btn-mint-outer:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 1px 1px rgba(31, 201, 160, 0.20),
+      0 12px 32px rgba(31, 201, 160, 0.40),
+      0 28px 60px rgba(31, 201, 160, 0.24);
+  }
+  .btn-mint-outer:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* Outer shell for nested cards */
+  .shell-outer {
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-island, 0 2px 4px rgba(10,10,10,0.05), 0 8px 20px rgba(10,10,10,0.08), 0 20px 50px rgba(10,10,10,0.06));
+  }
+
+  .dark .shell-outer {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes drift-slow {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(8px, -10px) rotate(0.6deg); }
+  66% { transform: translate(-6px, 6px) rotate(-0.4deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.drift {
+  animation: drift-slow 18s var(--ease-fluid) infinite;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.pulse-soft {
+  animation: pulse-soft 2.4s var(--ease-fluid) infinite;
+}
+
+@keyframes orbit-soft {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6px, -8px) scale(1.02); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 100ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
