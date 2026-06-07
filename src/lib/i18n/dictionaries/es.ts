@@ -271,6 +271,16 @@ export const es: Dictionary = {
       body: 'Agrega tu primer gasto para empezar a llevar el control de quién debe qué.',
     },
   },
+  activity: {
+    title: 'Actividad',
+    subtitle: 'Los últimos gastos de tus grupos, en orden cronológico.',
+    added: 'agregó',
+    empty: {
+      title: 'Sin actividad todavía',
+      body: 'Cuando alguien agregue un gasto en cualquiera de tus grupos, aparecerá aquí.',
+      viewGroups: 'Ver mis grupos',
+    },
+  },
   invite: {
     loading: 'Cargando invitación…',
     invalid: 'Invitación inválida o expirada',

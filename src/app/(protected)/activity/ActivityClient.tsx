@@ -48,10 +48,10 @@ export function ActivityClient({ activities }: ActivityClientProps) {
       <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
         <div className="mb-7">
           <h1 className="font-display text-[32px] font-semibold tracking-[-0.4px] text-[var(--foreground)]">
-            Actividad
+            {t('activity.title')}
           </h1>
           <p className="text-sm font-semibold text-[var(--muted)] mt-1">
-            Los últimos gastos de tus viajes, en orden cronológico.
+            {t('activity.subtitle')}
           </p>
         </div>
 
@@ -64,16 +64,16 @@ export function ActivityClient({ activities }: ActivityClientProps) {
               </svg>
             </div>
             <h3 className="font-display text-[20px] font-semibold text-[var(--foreground)] mt-5">
-              Sin actividad todavía
+              {t('activity.empty.title')}
             </h3>
             <p className="text-[14.5px] text-[var(--muted)] font-semibold mt-2 max-w-[360px] mx-auto leading-relaxed">
-              Cuando alguien agregue un gasto en cualquiera de tus viajes, aparecerá aquí.
+              {t('activity.empty.body')}
             </p>
             <Link
               href="/dashboard"
               className="mt-5 inline-flex items-center gap-2 px-5 py-3 rounded-[14px] bg-[var(--primary)] text-white font-bold text-sm shadow-[0_8px_20px_rgba(31,201,160,0.38)] hover:-translate-y-0.5 transition-all duration-150"
             >
-              Ver mis viajes
+              {t('activity.empty.viewGroups')}
             </Link>
           </Card>
         ) : (
@@ -89,7 +89,7 @@ export function ActivityClient({ activities }: ActivityClientProps) {
                 <Avatar name={activity.payerName} size={42} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[15px] font-semibold text-[var(--foreground)]">
-                    <b className="font-bold">{activity.payerName}</b> agregó <b className="font-bold">{activity.expenseName}</b>
+                    <b className="font-bold">{activity.payerName}</b> {t('activity.added')} <b className="font-bold">{activity.expenseName}</b>
                   </p>
                   <p className="text-[12.5px] font-bold text-[var(--muted)] mt-0.5">
                     {activity.tripName} · {timeAgo(activity.createdAt)}
