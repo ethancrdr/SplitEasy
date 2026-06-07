@@ -328,23 +328,26 @@ export function StackedCards({
                 end: 'bottom bottom',
                 pin: true,
                 pinSpacing: false,
+                anticipatePin: 1,
               });
             });
             // Each panel enters from below
-            panels.forEach((panel) => {
+            panels.forEach((panel, i) => {
+              gsap.set(panel, { zIndex: i + 1 });
               gsap.fromTo(
                 panel,
-                { y: 60, opacity: 0.4, scale: 0.96 },
+                { y: 60, opacity: 0, scale: 0.97 },
                 {
                   y: 0,
                   opacity: 1,
                   scale: 1,
                   ease: 'power2.out',
+                  immediateRender: false,
                   scrollTrigger: {
                     trigger: panel,
-                    start: 'top 95%',
-                    end: 'top 40%',
-                    scrub: 0.8,
+                    start: 'top 92%',
+                    end: 'top 38%',
+                    scrub: 0.6,
                   },
                 }
               );
