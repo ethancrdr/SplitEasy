@@ -38,7 +38,7 @@ export function Avatar({ name, size = 36, ring = false }: { name: string; size?:
         color: '#fff',
         fontWeight: 600,
         fontSize: size * 0.4,
-        boxShadow: ring ? `0 0 0 2px #fff` : 'none',
+        boxShadow: ring ? `0 0 0 2px var(--surface)` : 'none',
       }}
     >
       {initials}
@@ -65,11 +65,11 @@ export function AvatarStack({ members, size = 28, max = 5 }: { members: { id: st
             width: size,
             height: size,
             borderRadius: size,
-            background: '#EAEFED',
-            color: '#4B5B57',
+            background: 'var(--bg-elevated)',
+            color: 'var(--foreground-soft)',
             fontWeight: 600,
             fontSize: size * 0.36,
-            boxShadow: '0 0 0 2px #fff',
+            boxShadow: '0 0 0 2px var(--surface)',
           }}
         >
           +{extra}
@@ -97,7 +97,7 @@ export function Card({ children, className, onClick, hover = false }: { children
 export function BalanceTag({ kind, amount, symbol }: { kind: 'owed' | 'owe' | 'settled'; amount: number; symbol: string }) {
   if (kind === 'settled') {
     return (
-      <span className="inline-flex items-center gap-1.5 bg-[#EAEFED] text-[#4B5B57] font-extrabold text-[12.5px] px-[10px] py-1.5 rounded-[10px]">
+      <span className="inline-flex items-center gap-1.5 bg-[var(--bg-elevated)] text-[var(--foreground-soft)] font-extrabold text-[12.5px] px-[10px] py-1.5 rounded-[10px]">
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7" />
         </svg>
@@ -117,9 +117,9 @@ export function BalanceTag({ kind, amount, symbol }: { kind: 'owed' | 'owe' | 's
 export function SectionTitle({ children, action, onAction }: { children: React.ReactNode; action?: string; onAction?: () => void }) {
   return (
     <div className="flex items-baseline justify-between mb-4">
-      <h2 className="font-display text-[20px] font-semibold text-[#1E2B28]">{children}</h2>
+      <h2 className="font-display text-[20px] font-semibold text-[var(--foreground)]">{children}</h2>
       {action && (
-        <button onClick={onAction} className="bg-none border-none cursor-pointer text-sm font-extrabold text-[#12A382]">
+        <button onClick={onAction} className="bg-none border-none cursor-pointer text-sm font-extrabold text-[var(--primary-dk)]">
           {action}
         </button>
       )}
@@ -146,7 +146,7 @@ export function CategoryTile({ icon, tint = '#E6F8F2', color = '#12A382', size =
 export function SegmentedControl({ options, active, onChange, small = false }: { options: { id: string; label: string; icon?: React.ReactNode }[]; active: string; onChange: (id: string) => void; small?: boolean }) {
   return (
     <div
-      className="inline-flex bg-[#EAEFED] rounded-[14px] p-[4px] gap-[4px]"
+      className="inline-flex bg-[var(--bg-elevated)] rounded-[14px] p-[4px] gap-[4px]"
     >
       {options.map((o) => {
         const isActive = o.id === active;
@@ -157,12 +157,12 @@ export function SegmentedControl({ options, active, onChange, small = false }: {
             className={cn(
               'inline-flex items-center gap-1.5 px-5 py-2.5 rounded-[11px] text-sm font-bold transition-all',
               isActive
-                ? 'bg-white shadow-[0_2px_6px_rgba(30,43,40,0.10)] text-[#1E2B28]'
-                : 'text-[#8A9994] hover:text-[#4B5B57]'
+                ? 'bg-[var(--surface)] shadow-[0_2px_6px_rgba(30,43,40,0.10)] text-[var(--foreground)]'
+                : 'text-[var(--muted)] hover:text-[var(--foreground-soft)]'
             )}
           >
             {o.icon && (
-              <span style={{ color: isActive ? '#12A382' : '#8A9994' }}>{o.icon}</span>
+              <span style={{ color: isActive ? 'var(--primary-dk)' : 'var(--muted)' }}>{o.icon}</span>
             )}
             {o.label}
           </button>
@@ -178,7 +178,7 @@ export function MintButton({ children, className, onClick, variant = 'primary' }
       <button
         onClick={onClick}
         className={cn(
-          'inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[14px] bg-[#E6F8F2] text-[#12A382] font-extrabold text-[14.5px] hover:brightness-95 transition-all',
+          'inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[14px] bg-[var(--primary-soft)] text-[var(--primary-dk)] font-extrabold text-[14.5px] hover:brightness-95 transition-all',
           className
         )}
       >
@@ -217,7 +217,7 @@ export function IconButton({ children, onClick, className }: { children: React.R
     <button
       onClick={onClick}
       className={cn(
-        'w-11 h-11 rounded-[13px] bg-white border border-[#EAEFED] flex items-center justify-center hover:bg-[#F6F8F7] transition-all',
+        'w-11 h-11 rounded-[13px] bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center hover:bg-[var(--bg-elevated)] transition-all',
         className
       )}
     >
@@ -228,8 +228,8 @@ export function IconButton({ children, onClick, className }: { children: React.R
 
 export function EmptyState({ icon, title, description, action }: { icon: React.ReactNode; title: string; description: string; action?: { label: string; onClick: () => void } }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-[#EAEFED] bg-white p-14 text-center">
-      <div className="w-24 h-24 rounded-[30px] bg-[#E6F8F2] flex items-center justify-center relative">
+    <div className="flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-[var(--border)] bg-[var(--surface)] p-14 text-center">
+      <div className="w-24 h-24 rounded-[30px] bg-[var(--primary-soft)] flex items-center justify-center relative">
         {icon}
         {action && (
           <div className="absolute right-[-6px] bottom-[-6px] w-9 h-9 rounded-[13px] bg-[var(--primary)] flex items-center justify-center shadow-[0_6px_14px_rgba(31,201,160,0.4)]">
@@ -239,8 +239,8 @@ export function EmptyState({ icon, title, description, action }: { icon: React.R
           </div>
         )}
       </div>
-      <h3 className="font-display text-[22px] font-semibold text-[#1E2B28] mt-6">{title}</h3>
-      <p className="text-[15px] text-[#8A9994] font-semibold mt-2 max-w-[320px] leading-relaxed">
+      <h3 className="font-display text-[22px] font-semibold text-[var(--foreground)] mt-6">{title}</h3>
+      <p className="text-[15px] text-[var(--muted)] font-semibold mt-2 max-w-[320px] leading-relaxed">
         {description}
       </p>
       {action && (

@@ -44,9 +44,9 @@ export function Bezel({
     'rounded-[40px]';
 
   const toneStyles = {
-    default: 'bg-white/40 border-[var(--border)]/80',
-    mint: 'bg-[var(--primary)]/[0.06] border-[#1FC9A0]/15',
-    coral: 'bg-[var(--destructive)]/[0.06] border-[#FF7A6B]/15',
+    default: 'bg-white/40 dark:bg-white/[0.03] border-[var(--border)]/80',
+    mint: 'bg-[var(--primary)]/[0.06] border-[var(--primary)]/15',
+    coral: 'bg-[var(--destructive)]/[0.06] border-[var(--destructive)]/15',
     ghost: 'bg-transparent border-white/15',
   };
 
@@ -65,7 +65,7 @@ export function Bezel({
       <div
         className={cn(
           innerRadius,
-          'bg-white',
+          'bg-[var(--surface)]',
           shellPadding === 0 ? 'p-0' :
           shellPadding === 1 ? 'p-1' :
           shellPadding === 1.5 ? 'p-1.5' :
