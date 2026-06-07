@@ -34,7 +34,7 @@ export const es: Dictionary = {
     profile: 'Perfil',
     settings: 'Ajustes',
     search: 'Buscar',
-    newTrip: 'Nuevo viaje',
+    newTrip: 'Nuevo grupo',
     command: 'Comando',
   },
   landing: {
@@ -48,7 +48,7 @@ export const es: Dictionary = {
     trustline: 'Funciona en cualquier moneda, en cualquier lugar',
     features: {
       eyebrow: 'Qué obtienes',
-      title: 'Hecho para cómo la gente realmente viaja.',
+      title: 'Hecho para cómo la gente realmente comparte gastos.',
       subtitle: 'Cada función diseñada para quitar fricción, no para añadirla.',
       multiCurrency: {
         title: 'Multi-moneda',
@@ -64,7 +64,7 @@ export const es: Dictionary = {
       },
       private: {
         title: 'Privado por defecto',
-        body: 'Tus viajes son tuyos. No vendemos tus datos ni te mostramos anuncios. Nunca.',
+        body: 'Tus grupos son tuyos. No vendemos tus datos ni te mostramos anuncios. Nunca.',
       },
     },
     howItWorks: {
@@ -73,7 +73,7 @@ export const es: Dictionary = {
       titleItalic: 'Cero cuentas.',
       steps: {
         one: {
-          label: 'Crea un viaje',
+          label: 'Crea un grupo',
           body: 'Ponle nombre, elige moneda, listo. Toma diez segundos.',
         },
         two: {
@@ -112,9 +112,9 @@ export const es: Dictionary = {
         name: 'Gratis',
         price: '$0',
         period: 'para siempre',
-        body: 'Todo lo que necesitas para viajes de cualquier tamaño.',
+        body: 'Todo lo que necesitas para grupos de cualquier tamaño.',
         cta: 'Empezar',
-        includes: 'Viajes ilimitados, miembros ilimitados, multi-moneda, saldar cuentas',
+        includes: 'Grupos ilimitados, miembros ilimitados, multi-moneda, saldar cuentas',
       },
     },
     cta: {
@@ -132,7 +132,7 @@ export const es: Dictionary = {
   auth: {
     login: {
       title: 'Bienvenido de vuelta',
-      subtitle: 'Inicia sesión para mantener tus viajes sincronizados.',
+      subtitle: 'Inicia sesión para mantener tus grupos sincronizados.',
       emailLabel: 'Correo',
       emailPlaceholder: 'tu@buencorreo.com',
       passwordLabel: 'Contraseña',
@@ -169,20 +169,20 @@ export const es: Dictionary = {
   dashboard: {
     greeting: 'Bienvenido de vuelta',
     greetingName: 'Bienvenido de vuelta, {name}',
-    eyebrow: 'Tus viajes',
-    title: 'Cada viaje,',
+    eyebrow: 'Tus grupos',
+    title: 'Cada grupo,',
     titleItalic: 'en un solo lugar.',
     subtitle: 'Continúa donde lo dejaste, o empieza uno nuevo.',
-    searchPlaceholder: 'Buscar viajes…',
+    searchPlaceholder: 'Buscar grupos…',
     filterAll: 'Todos',
     filterActive: 'Activos',
     filterArchived: 'Archivados',
-    noTrips: 'Aún no hay viajes',
-    noTripsBody: 'Crea tu primer viaje y divide la próxima cena en grupo en segundos.',
-    createTrip: 'Crear viaje',
+    noTrips: 'Aún no hay grupos',
+    noTripsBody: 'Crea tu primer grupo y divide la próxima cena en segundos.',
+    createTrip: 'Crear grupo',
     stats: {
       eyebrow: 'Resumen',
-      activeTrips: 'Viajes activos',
+      activeTrips: 'Grupos activos',
       totalSpent: 'Total gastado',
       settled: 'Saldo',
     },
@@ -245,14 +245,14 @@ export const es: Dictionary = {
       emailOrNamePlaceholder: 'amigo@correo.com',
     },
     settings: {
-      title: 'Ajustes del viaje',
-      name: 'Nombre del viaje',
+      title: 'Ajustes del grupo',
+      name: 'Nombre del grupo',
       description: 'Descripción',
       currency: 'Moneda',
-      archive: 'Archivar viaje',
+      archive: 'Archivar grupo',
       unarchive: 'Desarchivar',
-      delete: 'Eliminar viaje',
-      deleteTitle: '¿Eliminar este viaje?',
+      delete: 'Eliminar grupo',
+      deleteTitle: '¿Eliminar este grupo?',
       deleteBody: 'Todos los gastos, balances y miembros se eliminarán. Esto no se puede deshacer.',
     },
     empty: {
@@ -279,8 +279,8 @@ export const es: Dictionary = {
     intro: 'Tu privacidad importa. Esta política explica qué datos recopilamos, por qué, y cómo los protegemos.',
   },
   toast: {
-    tripCreated: 'Viaje creado',
-    tripDeleted: 'Viaje eliminado',
+    tripCreated: 'Grupo creado',
+    tripDeleted: 'Grupo eliminado',
     expenseAdded: 'Gasto agregado',
     expenseDeleted: 'Gasto eliminado',
     memberRemoved: 'Miembro eliminado',
