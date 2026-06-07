@@ -271,6 +271,16 @@ export const en: Dictionary = {
       body: 'Add your first expense to start tracking who owes what.',
     },
   },
+  activity: {
+    title: 'Activity',
+    subtitle: 'The latest expenses across your groups, in chronological order.',
+    added: 'added',
+    empty: {
+      title: 'No activity yet',
+      body: 'When someone adds an expense in any of your groups, it will appear here.',
+      viewGroups: 'See my groups',
+    },
+  },
   invite: {
     loading: 'Loading invite…',
     invalid: 'Invalid or expired invite',
