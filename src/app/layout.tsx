@@ -5,6 +5,7 @@ import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://spliteasy.app'),
   title: {
     default: 'SplitEasy — Split expenses without the awkwardness',
     template: '%s | SplitEasy',

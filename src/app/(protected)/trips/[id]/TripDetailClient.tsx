@@ -23,8 +23,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { CATEGORIES, CATEGORY_LABELS, CURRENCIES } from '@/lib/constants';
 import { AddExpenseDialog } from './AddExpenseDialog';
 import { DeleteExpenseDialog } from './DeleteExpenseDialog';
@@ -211,8 +209,8 @@ export function TripDetailClient({
                       </span>
                     </div>
                     <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
-                      {simplifiedSettlements.map((s, i) => (
-                        <div key={i} className="flex items-center gap-3.5 p-3.5 border-b border-[var(--border)]/60 last:border-b-0">
+                      {simplifiedSettlements.map((s) => (
+                        <div key={`${s.from}-${s.to}`} className="flex items-center gap-3.5 p-3.5 border-b border-[var(--border)]/60 last:border-b-0">
                           <SettleAvatar name={s.fromName} size={40} />
                           <CaretRight size={14} weight="bold" className="text-[var(--muted-soft)]" />
                           <SettleAvatar name={s.toName} size={40} />
@@ -345,6 +343,7 @@ export function TripDetailClient({
         <SettleDialog
           open={settleOpen}
           onOpenChange={setSettleOpen}
+          tripId={trip.id}
           settleData={settleData}
           symbol={symbol}
           onSuccess={() => {
@@ -400,8 +399,14 @@ function ExpenseRow({
   onDelete,
 }: ExpenseRowProps) {
   const c = getCategoryInfo(expense.category);
-  const share = expense.amount / (members.length || 1);
-  const yourAmount = expense.paid_by === currentUserId ? expense.amount - share : -share;
+  // The current user's share of this expense, taken from the persisted splits
+  // (falling back to an equal division only for legacy expenses without splits).
+  const userShare =
+    expense.splits?.find((s) => s.user_id === currentUserId)?.amount ??
+    (expense.splits && expense.splits.length > 0
+      ? 0
+      : expense.amount / (members.length || 1));
+  const yourAmount = (expense.paid_by === currentUserId ? expense.amount : 0) - userShare;
 
   return (
     <div className="group flex items-center gap-3.5 w-full px-4 py-3.5 rounded-[18px] hover:bg-[var(--bg-elevated)] transition-all duration-500">
@@ -425,18 +430,22 @@ function ExpenseRow({
           {yourAmount >= 0 ? 'You get' : 'You owe'} {symbol}{Math.abs(yourAmount).toFixed(0)}
         </p>
       </div>
-      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300" onClick={(e) => e.stopPropagation()}>
+      <div className="flex gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100" onClick={(e) => e.stopPropagation()}>
         <button
+          type="button"
           onClick={() => onEdit(expense)}
-          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300"
+          aria-label={`Editar ${expense.name}`}
+          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:opacity-100"
         >
-          <PencilSimple size={14} weight="regular" className="text-[var(--muted)]" />
+          <PencilSimple size={14} weight="regular" className="text-[var(--muted)]" aria-hidden="true" />
         </button>
         <button
+          type="button"
           onClick={() => onDelete(expense)}
-          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300"
+          aria-label={`Eliminar ${expense.name}`}
+          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:opacity-100"
         >
-          <Trash size={14} weight="regular" className="text-[var(--muted)]" />
+          <Trash size={14} weight="regular" className="text-[var(--muted)]" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -529,19 +538,23 @@ function simplifyDebts(
 function SettleDialog({
   open,
   onOpenChange,
+  tripId,
   settleData,
   symbol,
   onSuccess,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  tripId: string;
   settleData: { from: string; to: string; amount: number; fromName: string; toName: string };
   symbol: string;
   onSuccess: () => void;
 }) {
   const [method, setMethod] = React.useState<'cash' | 'transfer' | 'other'>('transfer');
+  const [saving, setSaving] = React.useState(false);
 
   const handleSettle = async () => {
+    setSaving(true);
     try {
       const { createClient } = await import('@/lib/supabase/client');
       const supabase = createClient();
@@ -549,13 +562,14 @@ function SettleDialog({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      await supabase.from('settlements').insert({
-        trip_id: '',
+      const { error } = await supabase.from('settlements').insert({
+        trip_id: tripId,
         from_user_id: settleData.from,
         to_user_id: settleData.to,
         amount: settleData.amount,
         created_by: user.id,
       });
+      if (error) throw error;
 
       toast.success('Pago registrado');
       onOpenChange(false);
@@ -563,45 +577,47 @@ function SettleDialog({
     } catch (err) {
       toast.error('Error al registrar pago');
       console.error(err);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-[26px] p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b border-[#EAEFED]">
-          <DialogTitle className="font-display text-[20px] font-semibold text-[#1E2B28]">Registrar pago</DialogTitle>
+        <DialogHeader className="px-6 py-5 border-b border-[var(--border-soft)]">
+          <DialogTitle className="font-display text-[20px] font-semibold text-[var(--foreground)]">Registrar pago</DialogTitle>
         </DialogHeader>
 
         <div className="px-6 py-5">
           <div className="flex items-center justify-center gap-4 mb-5">
             <div className="text-center">
               <SettleAvatar name={settleData.fromName} size={56} />
-              <div className="text-[13px] font-bold text-[#1E2B28] mt-2">{settleData.fromName}</div>
+              <div className="text-[13px] font-bold text-[var(--foreground)] mt-2">{settleData.fromName}</div>
             </div>
             <div className="w-11 h-11 rounded-[44px] bg-[var(--primary)] flex items-center justify-center mb-6 shadow-[0_8px_18px_rgba(31,201,160,0.4)]">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </div>
             <div className="text-center">
               <SettleAvatar name={settleData.toName} size={56} />
-              <div className="text-[13px] font-bold text-[#1E2B28] mt-2">{settleData.toName}</div>
+              <div className="text-[13px] font-bold text-[var(--foreground)] mt-2">{settleData.toName}</div>
             </div>
           </div>
 
           <div className="text-center mb-5">
-            <p className="text-[13px] font-bold text-[#8A9994]">Monto a pagar</p>
-            <p className="font-numeric text-[46px] font-semibold text-[#1E2B28] mt-1">
-              <span className="text-[#8A9994] font-medium">{symbol}</span>
+            <p className="text-[13px] font-bold text-[var(--muted)]">Monto a pagar</p>
+            <p className="font-numeric text-[46px] font-semibold text-[var(--foreground)] mt-1">
+              <span className="text-[var(--muted)] font-medium">{symbol}</span>
               {settleData.amount.toLocaleString()}
             </p>
-            <p className="text-[12.5px] font-bold text-[#12A382]">Salda toda la deuda con {settleData.toName} ✓</p>
+            <p className="text-[12.5px] font-bold text-[var(--primary-dk)]">Salda toda la deuda con {settleData.toName} ✓</p>
           </div>
 
           <div className="mb-4">
-            <Label className="text-[13px] font-bold text-[#4B5B57] mb-2 block">Método</Label>
-            <div className="flex gap-2">
+            <span className="text-[13px] font-bold text-[var(--foreground-soft)] mb-2 block" id="settle-method-label">Método</span>
+            <div className="flex gap-2" role="group" aria-labelledby="settle-method-label">
               {([
                 { id: 'cash', label: 'Efectivo', icon: '💵' },
                 { id: 'transfer', label: 'Transferencia', icon: '🏦' },
@@ -611,14 +627,16 @@ function SettleDialog({
                 return (
                   <button
                     key={o.id}
+                    type="button"
                     onClick={() => setMethod(o.id)}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[13px] font-bold text-[13.5px] transition-all ${
+                    aria-pressed={isSelected}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[13px] font-bold text-[13.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
                       isSelected
-                        ? 'bg-[var(--primary)] text-white border-2 border-[#1FC9A0]'
-                        : 'bg-[#F6F8F7] text-[#4B5B57] border-2 border-transparent'
+                        ? 'bg-[var(--primary)] text-white border-2 border-[var(--primary)]'
+                        : 'bg-[var(--bg)] text-[var(--foreground-soft)] border-2 border-transparent'
                     }`}
                   >
-                    <span>{o.icon}</span>
+                    <span aria-hidden="true">{o.icon}</span>
                     {o.label}
                   </button>
                 );
@@ -627,15 +645,17 @@ function SettleDialog({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t border-[#EAEFED]">
+        <DialogFooter className="px-6 py-4 border-t border-[var(--border-soft)]">
           <button
+            type="button"
             onClick={handleSettle}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-[15px] bg-[var(--primary)] text-white font-bold text-[15px] shadow-[0_10px_24px_rgba(31,201,160,0.4)] hover:shadow-[0_14px_30px_rgba(31,201,160,0.48)] hover:-translate-y-0.5 transition-all duration-150"
+            disabled={saving}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-[15px] bg-[var(--primary)] text-white font-bold text-[15px] shadow-[0_10px_24px_rgba(31,201,160,0.4)] hover:shadow-[0_14px_30px_rgba(31,201,160,0.48)] hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7" />
             </svg>
-            Marcar como pagado
+            {saving ? 'Guardando...' : 'Marcar como pagado'}
           </button>
         </DialogFooter>
       </DialogContent>

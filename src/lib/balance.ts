@@ -31,14 +31,20 @@ export function calculateNetBalances(
       balances[expense.paid_by] += expense.amount;
     }
 
-    // Distribute cost equally among all members
-    // In a real implementation, you'd use the actual expense_splits table
-    const splitAmount = expense.amount / memberIds.length;
-    memberIds.forEach(memberId => {
-      if (balances[memberId] !== undefined) {
+    // Subtract each participant's owed share using the persisted splits.
+    if (expense.splits && expense.splits.length > 0) {
+      expense.splits.forEach(split => {
+        if (balances[split.user_id] !== undefined) {
+          balances[split.user_id] -= split.amount;
+        }
+      });
+    } else if (memberIds.length > 0) {
+      // Legacy fallback: an expense saved before splits were persisted.
+      const splitAmount = expense.amount / memberIds.length;
+      memberIds.forEach(memberId => {
         balances[memberId] -= splitAmount;
-      }
-    });
+      });
+    }
   });
 
   // Convert to MemberBalance array
@@ -110,7 +116,34 @@ export function calculateMinTransactions(
 }
 
 /**
- * Calculate expense splits based on split mode
+ * Distribute a total number of cents across weighted buckets so the parts
+ * always sum back to the total (largest-remainder method). Avoids the
+ * "penny problem" where independently-rounded shares don't add up.
+ */
+function distributeCents(totalCents: number, weights: number[]): number[] {
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  if (totalWeight <= 0) return weights.map(() => 0);
+
+  const exact = weights.map(w => (totalCents * w) / totalWeight);
+  const floored = exact.map(Math.floor);
+  let remainder = totalCents - floored.reduce((a, b) => a + b, 0);
+
+  // Hand out the leftover cents to the largest fractional parts first.
+  const order = exact
+    .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+    .sort((a, b) => b.frac - a.frac);
+
+  for (let k = 0; remainder > 0 && k < order.length; k++, remainder--) {
+    floored[order[k].index] += 1;
+  }
+
+  return floored;
+}
+
+/**
+ * Calculate expense splits based on split mode. Returned amounts are rounded
+ * to cents and (for equal/percentage/shares) are guaranteed to sum to the
+ * total amount.
  */
 export function calculateSplits(
   totalAmount: number,
@@ -123,13 +156,18 @@ export function calculateSplits(
   }
 ): Map<string, number> {
   const splits = new Map<string, number>();
+  if (memberIds.length === 0) return splits;
+
+  const totalCents = Math.round(totalAmount * 100);
+
+  const setFromWeights = (weights: number[]) => {
+    const cents = distributeCents(totalCents, weights);
+    memberIds.forEach((id, i) => splits.set(id, cents[i] / 100));
+  };
 
   switch (splitMode) {
     case 'equal': {
-      const perPerson = totalAmount / memberIds.length;
-      memberIds.forEach(id => {
-        splits.set(id, Math.round(perPerson * 100) / 100);
-      });
+      setFromWeights(memberIds.map(() => 1));
       break;
     }
 
@@ -137,10 +175,7 @@ export function calculateSplits(
       if (!customValues?.percentages) {
         throw new Error('Percentages required for percentage split mode');
       }
-      memberIds.forEach(id => {
-        const pct = customValues.percentages?.[id] || 0;
-        splits.set(id, Math.round((totalAmount * pct / 100) * 100) / 100);
-      });
+      setFromWeights(memberIds.map(id => customValues.percentages?.[id] || 0));
       break;
     }
 
@@ -158,14 +193,7 @@ export function calculateSplits(
       if (!customValues?.shares) {
         throw new Error('Shares required for shares split mode');
       }
-      const totalShares = memberIds.reduce(
-        (sum, id) => sum + (customValues.shares?.[id] || 0),
-        0
-      );
-      memberIds.forEach(id => {
-        const share = customValues.shares?.[id] || 0;
-        splits.set(id, Math.round((totalAmount * share / totalShares) * 100) / 100);
-      });
+      setFromWeights(memberIds.map(id => customValues.shares?.[id] || 0));
       break;
     }
   }
