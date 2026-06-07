@@ -367,14 +367,14 @@ export function StackedCards({
           className="min-h-[70vh] md:min-h-[80vh] flex items-center justify-center px-2"
         >
           <div className="w-full max-w-2xl rounded-[32px] border border-[var(--border)]/60 bg-white p-10 md:p-14 shadow-float">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg)] text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--foreground)]">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F4F4F1] text-[11px] font-semibold tracking-[0.16em] uppercase text-[#0A0A0A]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />
               {card.tag}
             </span>
-            <h3 className="mt-6 font-display text-[32px] md:text-[44px] leading-[1.05] tracking-[-0.035em] font-semibold text-[var(--foreground)] text-balance">
+            <h3 className="mt-6 font-display text-[32px] md:text-[44px] leading-[1.05] tracking-[-0.035em] font-semibold text-[#0A0A0A] text-balance">
               {card.title}
             </h3>
-            <p className="mt-4 text-[16px] leading-[1.55] text-[var(--foreground-soft)] max-w-[520px] text-pretty">
+            <p className="mt-4 text-[16px] leading-[1.55] text-[#2A2A2A] max-w-[520px] text-pretty">
               {card.body}
             </p>
           </div>
