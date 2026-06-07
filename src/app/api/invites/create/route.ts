@@ -46,7 +46,10 @@ export async function POST(request: Request) {
 
     if (inviteError) {
       console.error('Error creating invite:', inviteError);
-      return NextResponse.json({ error: 'Failed to create invite' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'Failed to create invite', detail: process.env.NODE_ENV === 'development' ? inviteError.message : undefined },
+        { status: 500 }
+      );
     }
 
     const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/invite/${token}`;

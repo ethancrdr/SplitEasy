@@ -251,8 +251,12 @@ export function TripDetailClient({
                 innerClassName="p-0 overflow-hidden"
               >
                 <div
-                  className={`p-7 text-white relative overflow-hidden ${
-                    balanceKind === 'owe' ? 'bg-[var(--destructive)]' : balanceKind === 'settled' ? 'bg-[var(--foreground)]' : 'bg-[var(--primary)]'
+                  className={`p-7 relative overflow-hidden ${
+                    balanceKind === 'owe'
+                      ? 'bg-[var(--destructive)] text-white'
+                      : balanceKind === 'settled'
+                      ? 'bg-[var(--foreground)] text-[var(--bg)]'
+                      : 'bg-[var(--primary)] text-white'
                   }`}
                 >
                   <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/15 blur-2xl" />
