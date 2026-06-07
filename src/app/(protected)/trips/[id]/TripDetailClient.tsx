@@ -430,6 +430,18 @@ function ExpenseRow({
           {yourAmount >= 0 ? 'You get' : 'You owe'} {symbol}{Math.abs(yourAmount).toFixed(0)}
         </p>
       </div>
+      {expense.receipt_url && (
+        <a
+          href={expense.receipt_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Ver recibo de ${expense.name}`}
+          className="p-2 rounded-full text-[var(--muted)] hover:bg-[var(--bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+        >
+          <Receipt size={15} weight="regular" aria-hidden="true" />
+        </a>
+      )}
       <div className="flex gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"

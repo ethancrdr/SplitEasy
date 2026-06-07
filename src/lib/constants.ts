@@ -44,6 +44,38 @@ export const CATEGORY_ICONS: Record<Category, string> = {
   other: '📦',
 };
 
+// Group kinds — SplitEasy works for more than trips.
+export const GROUP_TYPES = ['trip', 'household', 'couple', 'event', 'project', 'other'] as const;
+
+export type GroupType = (typeof GROUP_TYPES)[number];
+
+export const GROUP_TYPE_LABELS: Record<GroupType, string> = {
+  trip: 'Trip',
+  household: 'Household',
+  couple: 'Couple',
+  event: 'Event',
+  project: 'Project',
+  other: 'Other',
+};
+
+export const GROUP_TYPE_ICONS: Record<GroupType, string> = {
+  trip: '✈️',
+  household: '🏠',
+  couple: '❤️',
+  event: '🎉',
+  project: '📊',
+  other: '📦',
+};
+
+export const GROUP_TYPE_DESCRIPTIONS: Record<GroupType, string> = {
+  trip: 'Vacations and getaways',
+  household: 'Roommates, rent and bills',
+  couple: 'Shared life expenses',
+  event: 'Parties, weddings, gatherings',
+  project: 'Shared goals and budgets',
+  other: 'Anything shared',
+};
+
 export const ROLES = ['owner', 'admin', 'member'] as const;
 
 export type Role = (typeof ROLES)[number];

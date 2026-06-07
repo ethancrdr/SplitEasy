@@ -19,6 +19,9 @@ const ContentSecurityPolicy = [
   .trim();
 
 const nextConfig = {
+  experimental: {
+    instrumentationHook: true,
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
@@ -47,4 +50,15 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+const { withSentryConfig } = require('@sentry/nextjs');
+
+module.exports = withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  // Quiet in local dev; only verbose in CI. Source maps upload only happens
+  // when SENTRY_AUTH_TOKEN is present, so builds work fine without Sentry set up.
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  disableLogger: true,
+});
+

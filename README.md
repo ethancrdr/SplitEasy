@@ -30,7 +30,7 @@ See `.env.example`. Required for core functionality:
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/public key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side privileged operations |
-| `NEXT_PUBLIC_SITE_URL` | Canonical site URL (metadata, sitemap, robots) |
+| `NEXT_PUBLIC_APP_URL` | Canonical site URL (metadata, sitemap, robots, invite links) |
 | `NEXT_PUBLIC_SENTRY_DSN` | Error monitoring (optional until set) |
 | `EXCHANGE_RATES_APP_ID` | Open Exchange Rates API (optional; falls back to static rates) |
 | `RESEND_API_KEY` | Transactional email (optional) |

@@ -42,7 +42,7 @@ export const es: Dictionary = {
     headline: 'Divide gastos',
     headlineItalic: 'sin la',
     headlineEnd: 'incomodidad.',
-    subhead: 'La forma elegante de saldar gastos en grupo. Lleva el control de quién pagó qué, salda en cualquier moneda, y nunca más tengas esa conversación incómoda de "entonces… ¿quién le debe a quién?".',
+    subhead: 'La forma elegante de saldar gastos compartidos: viajes, roomies, parejas, eventos. Lleva el control de quién pagó qué, salda en cualquier moneda, y nunca más tengas esa conversación incómoda de "entonces… ¿quién le debe a quién?".',
     ctaPrimary: 'Empieza a dividir — gratis',
     ctaSecondary: 'Ver cómo funciona',
     trustline: 'Funciona en cualquier moneda, en cualquier lugar',
