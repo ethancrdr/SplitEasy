@@ -44,18 +44,20 @@ Everything committed here — never commit directly to `main`.
 - Dark mode contrast: all hex colors in wireframe/primitives → CSS vars; `--card`/`--card-foreground` defined
 - Landing how-it-works cards: black text enforced on always-white cards
 - StackedCards animation: smoothed with `anticipatePin`, z-index stacking, `immediateRender: false`
+- Balance correctness: `calculateNetBalances` uses `expense_splits` rows (largest-remainder rounding)
+- Non-equal split UI: percentage/exact/shares all have real validated inputs in `AddExpenseDialog`
+- Invite 500: surfaces DB error detail in dev; balance card dark-mode contrast fixed
+- Landing features: duplicate multi-currency removed, settle/invite visuals clarified
 
 ## What's next (priority order)
 1. **Apply pending Supabase migrations** (user must do manually)
-2. **Balance correctness** — `calculateNetBalances` still divides equally; must use `expense_splits` rows
-3. **Non-equal split UI** — percentage/exact/shares modes show static values, no real inputs
-4. **A11y** — icon-only buttons need `aria-label`; hover-only actions need `focus-within`
-5. **Error pages** — `global-error.tsx`, `not-found.tsx`, segment `error.tsx`/`loading.tsx`
-6. **Vercel deploy** — connect repo, set env vars (`SUPABASE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`)
-7. **PWA icons** — 192×192 and 512×512 PNG in `public/`
-8. **Data export** — CSV per group at `src/app/(protected)/trips/[id]/export/route.ts`
-9. **Receipt uploads** — Supabase Storage bucket `receipts`, file input in AddExpenseDialog
-10. **Email notifications** — Resend is installed but unused
+2. **A11y** — icon-only buttons need `aria-label`; hover-only actions need `focus-within`
+3. **Error pages** — `global-error.tsx`, `not-found.tsx`, segment `error.tsx`/`loading.tsx`
+4. **Vercel deploy** — connect repo, set env vars (`SUPABASE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`)
+5. **PWA icons** — 192×192 and 512×512 PNG in `public/`
+6. **Data export** — CSV per group at `src/app/(protected)/trips/[id]/export/route.ts`
+7. **Receipt uploads** — Supabase Storage bucket `receipts`, file input in AddExpenseDialog
+8. **Email notifications** — Resend is installed but unused
 
 ## Rules
 - `npm test` must pass before every commit (22 tests)
