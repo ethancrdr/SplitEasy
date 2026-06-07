@@ -32,26 +32,26 @@ export function BalancesClient({ trips, globalOwed, globalOwes, currency }: Bala
       <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
         <div className="mb-7">
           <h1 className="font-display text-[32px] font-semibold tracking-[-0.4px] text-[var(--foreground)]">
-            Tus saldos
+            {t('balances.title')}
           </h1>
           <p className="text-sm font-semibold text-[var(--muted)] mt-1">
-            Lo que te deben y lo que debes, en un solo lugar.
+            {t('balances.subtitle')}
           </p>
         </div>
 
         <div className="flex gap-4 items-stretch mb-8">
           <Card className="flex-1 p-[22px] bg-[var(--primary)] text-white rounded-[22px] shadow-[0_14px_30px_rgba(31,201,160,0.32)]">
-            <p className="text-[13px] font-extrabold opacity-90 uppercase tracking-[0.3px]">Te deben en total</p>
+            <p className="text-[13px] font-extrabold opacity-90 uppercase tracking-[0.3px]">{t('balances.totalOwed')}</p>
             <p className="font-numeric text-[38px] font-semibold mt-1">{symbol}{globalOwed.toLocaleString()}</p>
           </Card>
           <Card className="flex-1 p-[22px] rounded-[22px]">
-            <p className="text-[13px] font-extrabold text-[var(--destructive)] uppercase tracking-[0.3px]">Debes en total</p>
+            <p className="text-[13px] font-extrabold text-[var(--destructive)] uppercase tracking-[0.3px]">{t('balances.totalOwes')}</p>
             <p className="font-numeric text-[38px] font-semibold text-[var(--destructive)] mt-1">{symbol}{globalOwes.toLocaleString()}</p>
           </Card>
         </div>
 
         <div className="mt-8">
-          <h2 className="font-display text-[20px] font-semibold text-[var(--foreground)] mb-4">Saldos por viaje</h2>
+          <h2 className="font-display text-[20px] font-semibold text-[var(--foreground)] mb-4">{t('balances.byGroup')}</h2>
 
           {trips.length === 0 ? (
             <Card className="rounded-[20px] p-14 text-center">
@@ -62,16 +62,16 @@ export function BalancesClient({ trips, globalOwed, globalOwes, currency }: Bala
                 </svg>
               </div>
               <h3 className="font-display text-[20px] font-semibold text-[var(--foreground)] mt-5">
-                Sin saldos todavía
+                {t('balances.empty.title')}
               </h3>
               <p className="text-[14.5px] text-[var(--muted)] font-semibold mt-2 max-w-[360px] mx-auto leading-relaxed">
-                Crea un viaje y agrega un gasto para ver los saldos calcularse automáticamente.
+                {t('balances.empty.body')}
               </p>
               <Link
                 href="/dashboard"
                 className="mt-5 inline-flex items-center gap-2 px-5 py-3 rounded-[14px] bg-[var(--primary)] text-white font-bold text-sm shadow-[0_8px_20px_rgba(31,201,160,0.38)] hover:-translate-y-0.5 transition-all duration-150"
               >
-                Ir a viajes
+                {t('balances.empty.viewGroups')}
               </Link>
             </Card>
           ) : (
@@ -90,7 +90,7 @@ export function BalancesClient({ trips, globalOwed, globalOwes, currency }: Bala
                     </div>
                     <div className="flex-1 min-w-0 text-left">
                       <p className="text-[15.5px] font-bold text-[var(--foreground)]">{trip.name}</p>
-                      <p className="text-[12.5px] font-bold text-[var(--muted)]">{trip.members.length} personas</p>
+                      <p className="text-[12.5px] font-bold text-[var(--muted)]">{trip.members.length} {t('balances.persons')}</p>
                     </div>
                     <BalanceTag kind={trip.kind} amount={trip.userBalance} symbol={currencySymbols[trip.currency] || '$'} />
                   </div>
