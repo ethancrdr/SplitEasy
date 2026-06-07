@@ -34,7 +34,7 @@ export const en: Dictionary = {
     profile: 'Profile',
     settings: 'Settings',
     search: 'Search',
-    newTrip: 'New trip',
+    newTrip: 'New group',
     command: 'Command',
   },
   landing: {
@@ -48,7 +48,7 @@ export const en: Dictionary = {
     trustline: 'Works in any currency, anywhere',
     features: {
       eyebrow: 'What you get',
-      title: 'Built for the way people actually travel.',
+      title: 'Built for the way people actually share expenses.',
       subtitle: 'Every feature designed to remove friction, not add it.',
       multiCurrency: {
         title: 'Multi-currency',
@@ -64,7 +64,7 @@ export const en: Dictionary = {
       },
       private: {
         title: 'Private by default',
-        body: 'Your trips are yours. We don’t sell your data or show you ads. Ever.',
+        body: "Your groups are yours. We don’t sell your data or show you ads. Ever.",
       },
     },
     howItWorks: {
@@ -73,7 +73,7 @@ export const en: Dictionary = {
       titleItalic: 'Zero math.',
       steps: {
         one: {
-          label: 'Create a trip',
+          label: 'Create a group',
           body: 'Name it, pick a currency, done. Takes ten seconds.',
         },
         two: {
@@ -112,9 +112,9 @@ export const en: Dictionary = {
         name: 'Free',
         price: '$0',
         period: 'forever',
-        body: 'Everything you need for trips of any size.',
+        body: 'Everything you need for groups of any size.',
         cta: 'Get started',
-        includes: 'Unlimited trips, unlimited members, multi-currency, settle up',
+        includes: 'Unlimited groups, unlimited members, multi-currency, settle up',
       },
     },
     cta: {
@@ -132,7 +132,7 @@ export const en: Dictionary = {
   auth: {
     login: {
       title: 'Welcome back',
-      subtitle: 'Sign in to keep your trips in sync.',
+      subtitle: 'Sign in to keep your groups in sync.',
       emailLabel: 'Email',
       emailPlaceholder: 'you@goodemail.com',
       passwordLabel: 'Password',
@@ -169,20 +169,20 @@ export const en: Dictionary = {
   dashboard: {
     greeting: 'Welcome back',
     greetingName: 'Welcome back, {name}',
-    eyebrow: 'Your trips',
-    title: 'Every trip,',
+    eyebrow: 'Your groups',
+    title: 'Every group,',
     titleItalic: 'in one place.',
     subtitle: 'Pick up where you left off, or start a new one.',
-    searchPlaceholder: 'Search trips…',
+    searchPlaceholder: 'Search groups…',
     filterAll: 'All',
     filterActive: 'Active',
     filterArchived: 'Archived',
-    noTrips: 'No trips yet',
-    noTripsBody: 'Create your first trip and split the next group dinner in seconds.',
-    createTrip: 'Create trip',
+    noTrips: 'No groups yet',
+    noTripsBody: 'Create your first group and split the next shared expense in seconds.',
+    createTrip: 'Create group',
     stats: {
       eyebrow: 'Overview',
-      activeTrips: 'Active trips',
+      activeTrips: 'Active groups',
       totalSpent: 'Total spent',
       settled: 'Settled',
     },
@@ -245,14 +245,14 @@ export const en: Dictionary = {
       emailOrNamePlaceholder: 'friend@email.com',
     },
     settings: {
-      title: 'Trip settings',
-      name: 'Trip name',
+      title: 'Group settings',
+      name: 'Group name',
       description: 'Description',
       currency: 'Currency',
-      archive: 'Archive trip',
+      archive: 'Archive group',
       unarchive: 'Unarchive',
-      delete: 'Delete trip',
-      deleteTitle: 'Delete this trip?',
+      delete: 'Delete group',
+      deleteTitle: 'Delete this group?',
       deleteBody: 'All expenses, balances, and members will be removed. This cannot be undone.',
     },
     empty: {
@@ -279,8 +279,8 @@ export const en: Dictionary = {
     intro: 'Your privacy matters. This policy explains what data we collect, why, and how we protect it.',
   },
   toast: {
-    tripCreated: 'Trip created',
-    tripDeleted: 'Trip deleted',
+    tripCreated: 'Group created',
+    tripDeleted: 'Group deleted',
     expenseAdded: 'Expense added',
     expenseDeleted: 'Expense deleted',
     memberRemoved: 'Member removed',
