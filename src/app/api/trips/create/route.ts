@@ -20,6 +20,11 @@ export async function POST(request: Request) {
       typeof body.description === 'string' && body.description
         ? body.description.trim()
         : null;
+    const allowedGroupTypes = ['trip', 'household', 'couple', 'event', 'project', 'other'];
+    const groupType =
+      typeof body.groupType === 'string' && allowedGroupTypes.includes(body.groupType)
+        ? body.groupType
+        : 'trip';
 
     if (!name) {
       return NextResponse.json(
@@ -54,6 +59,7 @@ export async function POST(request: Request) {
         name,
         currency,
         description,
+        group_type: groupType,
         owner_id: user.id,
       })
       .select()

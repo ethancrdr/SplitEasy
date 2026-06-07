@@ -42,7 +42,7 @@ export const en: Dictionary = {
     headline: 'Split expenses',
     headlineItalic: 'without the',
     headlineEnd: 'awkwardness.',
-    subhead: 'The elegant way to settle group expenses. Track who paid what, settle up in any currency, and never have an awkward "so… who owes what?" again.',
+    subhead: 'The elegant way to settle shared expenses — trips, roommates, couples, events. Track who paid what, settle up in any currency, and never have an awkward "so… who owes what?" again.',
     ctaPrimary: 'Start splitting — free',
     ctaSecondary: 'See how it works',
     trustline: 'Works in any currency, anywhere',

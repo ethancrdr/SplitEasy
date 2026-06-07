@@ -16,7 +16,14 @@ import { Avatar } from '@/components/ui/wireframe';
 import { getCategoryInfo } from '@/components/ui/wireframe';
 import { calculateSplits } from '@/lib/balance';
 import { formatMoney, getCurrencySymbol } from '@/lib/currency';
-import { CATEGORIES, type CurrencyCode, type Category, type SplitMode } from '@/lib/constants';
+import {
+  CATEGORIES,
+  ALLOWED_FILE_TYPES,
+  MAX_FILE_SIZE,
+  type CurrencyCode,
+  type Category,
+  type SplitMode,
+} from '@/lib/constants';
 import type { Trip, TripMember, Expense } from '@/types';
 
 interface AddExpenseDialogProps {
@@ -58,6 +65,8 @@ export function AddExpenseDialog({
   const [percentages, setPercentages] = React.useState<Record<string, number>>({});
   const [exactAmounts, setExactAmounts] = React.useState<Record<string, number>>({});
   const [shares, setShares] = React.useState<Record<string, number>>({});
+  const [receiptFile, setReceiptFile] = React.useState<File | null>(null);
+  const [receiptUrl, setReceiptUrl] = React.useState<string | null>(expense?.receipt_url ?? null);
   const [loading, setLoading] = React.useState(false);
 
   // Load values from the expense being edited (or reset for a new expense).
@@ -67,6 +76,8 @@ export function AddExpenseDialog({
       setDescription(expense.name);
       setCategory((expense.category as Category) ?? 'food');
       setPayerId(expense.paid_by);
+      setReceiptFile(null);
+      setReceiptUrl(expense.receipt_url ?? null);
 
       const exSplits = expense.splits ?? [];
       if (exSplits.length > 0) {
@@ -98,8 +109,26 @@ export function AddExpenseDialog({
       setPercentages({});
       setExactAmounts({});
       setShares({});
+      setReceiptFile(null);
+      setReceiptUrl(null);
     }
   }, [expense, members]);
+
+  const onSelectReceipt = (file: File | null) => {
+    if (!file) {
+      setReceiptFile(null);
+      return;
+    }
+    if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+      toast.error('Formato no permitido (JPG, PNG o WebP)');
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error('La imagen supera el límite de 5MB');
+      return;
+    }
+    setReceiptFile(file);
+  };
 
   const amountNum = parseFloat(amount) || 0;
   const participantIds = React.useMemo(
@@ -205,6 +234,19 @@ export function AddExpenseDialog({
     setLoading(true);
     try {
       const supabase = createClient();
+
+      // Upload a new receipt image if one was chosen.
+      let finalReceiptUrl = receiptUrl;
+      if (receiptFile) {
+        const ext = receiptFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const path = `${trip.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from('receipts')
+          .upload(path, receiptFile, { upsert: false });
+        if (uploadError) throw uploadError;
+        finalReceiptUrl = supabase.storage.from('receipts').getPublicUrl(path).data.publicUrl;
+      }
+
       const splitMap = calculateSplits(amountNum, participantIds, splitMode, customValues);
       const buildSplits = (expenseId: string) =>
         participantIds.map((userId) => ({
@@ -217,7 +259,7 @@ export function AddExpenseDialog({
       if (isEdit && expense) {
         const { error: expenseError } = await supabase
           .from('expenses')
-          .update({ name: description, amount: amountNum, category, paid_by: payerId })
+          .update({ name: description, amount: amountNum, category, paid_by: payerId, receipt_url: finalReceiptUrl })
           .eq('id', expense.id);
         if (expenseError) throw expenseError;
 
@@ -243,6 +285,7 @@ export function AddExpenseDialog({
             amount: amountNum,
             category,
             date: new Date().toISOString(),
+            receipt_url: finalReceiptUrl,
           })
           .select()
           .single();
@@ -340,6 +383,43 @@ export function AddExpenseDialog({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="mb-5">
+            <span className="text-[13px] font-bold text-[var(--foreground-soft)] mb-2 block">Recibo (opcional)</span>
+            <label className="flex items-center gap-3 bg-[var(--bg)] rounded-[15px] p-3 cursor-pointer focus-within:ring-2 focus-within:ring-[var(--primary)]">
+              <div className="w-9 h-9 rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                </svg>
+              </div>
+              <span className="flex-1 text-[14px] font-semibold text-[var(--muted)] truncate">
+                {receiptFile
+                  ? receiptFile.name
+                  : receiptUrl
+                    ? 'Recibo adjunto'
+                    : 'Adjuntar imagen · JPG, PNG, WebP (máx 5MB)'}
+              </span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => onSelectReceipt(e.target.files?.[0] ?? null)}
+                aria-label="Adjuntar recibo"
+              />
+            </label>
+            {(receiptFile || receiptUrl) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReceiptFile(null);
+                  setReceiptUrl(null);
+                }}
+                className="mt-2 text-[12.5px] font-semibold text-[var(--destructive)] focus-visible:outline-none focus-visible:underline"
+              >
+                Quitar recibo
+              </button>
+            )}
           </div>
 
           <div className="mb-5">

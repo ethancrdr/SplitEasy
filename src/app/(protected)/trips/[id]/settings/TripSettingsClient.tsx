@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar } from '@/components/ui/wireframe';
-import { Copy, Link2, Check } from 'lucide-react';
+import { Copy, Link2, Check, Download } from 'lucide-react';
 import { RemoveMemberDialog } from './RemoveMemberDialog';
 import type { TripMember } from '@/types';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -225,6 +225,27 @@ export function TripSettingsClient({ trip, members, currentUserId }: TripSetting
                 </p>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Exportar datos</CardTitle>
+            <CardDescription>Descarga los gastos y balances de este viaje</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-3">
+            <Button asChild variant="outline" className="gap-2">
+              <a href={`/trips/${trip.id}/export?format=csv`} download>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Exportar CSV
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="gap-2">
+              <a href={`/trips/${trip.id}/export?format=json`} download>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Exportar JSON
+              </a>
+            </Button>
           </CardContent>
         </Card>
 

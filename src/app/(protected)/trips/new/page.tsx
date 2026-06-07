@@ -8,11 +8,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { CURRENCIES } from '@/lib/constants';
+import {
+  CURRENCIES,
+  GROUP_TYPES,
+  GROUP_TYPE_LABELS,
+  GROUP_TYPE_ICONS,
+  GROUP_TYPE_DESCRIPTIONS,
+  type GroupType,
+} from '@/lib/constants';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 
-type Step = 'info' | 'currency' | 'members';
+type Step = 'type' | 'info' | 'currency' | 'members';
 
 export default function NewTripPage() {
   const router = useRouter();
@@ -22,13 +29,14 @@ export default function NewTripPage() {
   const [loading, setLoading] = React.useState(false);
   
   // Form state
+  const [groupType, setGroupType] = React.useState<GroupType>('trip');
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [currency, setCurrency] = React.useState('USD');
   const [memberEmails, setMemberEmails] = React.useState<string[]>([]);
   const [newEmail, setNewEmail] = React.useState('');
 
-  const steps: Step[] = ['info', 'currency', 'members'];
+  const steps: Step[] = ['type', 'info', 'currency', 'members'];
   const currentStepIndex = steps.indexOf(step);
 
   const handleNext = () => {
@@ -56,7 +64,7 @@ export default function NewTripPage() {
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      toast.error('Please enter a trip name');
+      toast.error('Please enter a name');
       return;
     }
 
@@ -76,6 +84,7 @@ export default function NewTripPage() {
           name: name.trim(),
           description: description.trim() || null,
           currency,
+          groupType,
         }),
       });
 
@@ -87,11 +96,11 @@ export default function NewTripPage() {
         return;
       }
 
-      toast.success('Trip created successfully!');
+      toast.success('Group created successfully!');
       router.push(`/trips/${result.trip.id}`);
     } catch (err) {
-      console.error('Create trip error:', err);
-      toast.error('Failed to create trip');
+      console.error('Create group error:', err);
+      toast.error('Failed to create group');
       setLoading(false);
     }
   };
@@ -107,9 +116,9 @@ export default function NewTripPage() {
               Back to dashboard
             </a>
           </Button>
-          <h1 className="text-3xl font-bold tracking-tight">Create a new trip</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Create a group</h1>
           <p className="mt-2 text-muted-foreground">
-            Set up your trip in a few simple steps
+            Trips, roommates, couples, events — set it up in a few simple steps
           </p>
         </div>
 
@@ -129,24 +138,48 @@ export default function NewTripPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {step === 'info' && 'Trip information'}
+              {step === 'type' && 'What kind of group?'}
+              {step === 'info' && 'Group information'}
               {step === 'currency' && 'Choose a currency'}
               {step === 'members' && 'Invite members (optional)'}
             </CardTitle>
             <CardDescription>
-              {step === 'info' && 'Give your trip a name so everyone knows what it\'s for'}
+              {step === 'type' && 'Pick the kind of shared expenses you want to track'}
+              {step === 'info' && 'Give your group a name so everyone knows what it\'s for'}
               {step === 'currency' && 'All expenses and balances will be shown in this currency'}
               {step === 'members' && 'You can always add more people later'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {step === 'type' && (
+              <div className="grid grid-cols-2 gap-3">
+                {GROUP_TYPES.map((gt) => (
+                  <button
+                    key={gt}
+                    type="button"
+                    onClick={() => setGroupType(gt)}
+                    aria-pressed={groupType === gt}
+                    className={`flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      groupType === gt
+                        ? 'border-primary bg-primary/5'
+                        : 'border-input hover:bg-accent'
+                    }`}
+                  >
+                    <span className="text-2xl" aria-hidden="true">{GROUP_TYPE_ICONS[gt]}</span>
+                    <span className="text-sm font-semibold">{GROUP_TYPE_LABELS[gt]}</span>
+                    <span className="text-xs text-muted-foreground">{GROUP_TYPE_DESCRIPTIONS[gt]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {step === 'info' && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="name">Trip name</Label>
+                  <Label htmlFor="name">Name</Label>
                   <Input
                     id="name"
-                    placeholder="Weekend in Barcelona"
+                    placeholder={groupType === 'trip' ? 'Weekend in Barcelona' : groupType === 'household' ? 'Apartment 4B' : GROUP_TYPE_LABELS[groupType]}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     autoFocus
@@ -253,7 +286,7 @@ export default function NewTripPage() {
                   {loading ? 'Creating...' : (
                     <>
                       <Check className="mr-2 h-4 w-4" />
-                      Create trip
+                      Create group
                     </>
                   )}
                 </Button>
