@@ -180,6 +180,12 @@ export const en: Dictionary = {
     noTrips: 'No groups yet',
     noTripsBody: 'Create your first group and split the next shared expense in seconds.',
     createTrip: 'Create group',
+    groups: 'groups',
+    viewAll: 'View all',
+    acrossGroups: 'Across all active groups',
+    noResultsFor: 'No results for',
+    noResultsHint: 'Try a different name or clear the search.',
+    clearSearch: 'Clear search',
     stats: {
       eyebrow: 'Overview',
       activeTrips: 'Active groups',
@@ -254,6 +260,11 @@ export const en: Dictionary = {
       delete: 'Delete group',
       deleteTitle: 'Delete this group?',
       deleteBody: 'All expenses, balances, and members will be removed. This cannot be undone.',
+    },
+    card: {
+      members: 'members',
+      open: 'Open',
+      spentSoFar: 'Spent so far',
     },
     empty: {
       title: 'No expenses yet',
