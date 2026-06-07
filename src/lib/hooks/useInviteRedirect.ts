@@ -17,11 +17,9 @@ export function useInviteRedirect() {
 
       if (!pendingToken) return;
 
-      localStorage.removeItem(INVITE_TOKEN_KEY);
-
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user) return; // Not signed in yet — keep the token for after auth.
 
         const response = await fetch('/api/invites/join', {
           method: 'POST',
@@ -32,14 +30,19 @@ export function useInviteRedirect() {
         const result = await response.json();
 
         if (result.success) {
+          localStorage.removeItem(INVITE_TOKEN_KEY);
           toast.success(`Te uniste a ${result.tripName || 'el viaje'}`);
           router.push(`/trips/${result.tripId}`);
         } else if (result.error === 'Already a member') {
+          localStorage.removeItem(INVITE_TOKEN_KEY);
           router.push(`/trips/${result.tripId}`);
         } else {
+          // Token rejected by the server (invalid/expired) — drop it so we don't loop.
+          localStorage.removeItem(INVITE_TOKEN_KEY);
           toast.error(result.error || 'Error al unirse');
         }
       } catch (error) {
+        // Network/transient error — keep the token so the join can be retried.
         console.error('Error joining via invite:', error);
         toast.error('Error al unirse al viaje');
       }

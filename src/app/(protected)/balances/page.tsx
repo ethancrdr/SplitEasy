@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { BalancesClient } from './BalancesClient';
-import type { Trip, TripMember, Expense } from '@/types';
+import { calculateNetBalances } from '@/lib/balance';
+import type { Trip, TripMember, Expense, Profile } from '@/types';
 
 export default async function BalancesPage() {
   const supabase = await createClient();
@@ -18,7 +19,8 @@ export default async function BalancesPage() {
       ),
       expenses(
         *,
-        payer:profiles!paid_by(*)
+        payer:profiles!paid_by(*),
+        splits:expense_splits(*)
       )
     `)
     .or(`owner_id.eq.${user.id},trip_members.user_id.eq.${user.id}`)
@@ -58,18 +60,16 @@ export default async function BalancesPage() {
 }
 
 function calculateBalances(
-  expenses: (Expense & { paid_by?: string })[],
+  expenses: Expense[],
   members: TripMember[]
 ): { user_id: string; balance: number }[] {
-  const balances: Record<string, number> = {};
-  members.forEach((m) => { balances[m.user_id] = 0; });
-  expenses.forEach((expense) => {
-    if (!expense.paid_by) return;
-    const share = expense.amount / (members.length || 1);
-    balances[expense.paid_by] = (balances[expense.paid_by] || 0) + expense.amount;
-    members.forEach((m) => {
-      balances[m.user_id] = (balances[m.user_id] || 0) - share;
-    });
+  const memberIds = members.map((m) => m.user_id);
+  const profiles = new Map<string, Profile>();
+  members.forEach((m) => {
+    if (m.profile) profiles.set(m.user_id, m.profile);
   });
-  return Object.entries(balances).map(([user_id, balance]) => ({ user_id, balance }));
+  return calculateNetBalances(expenses, memberIds, profiles).map((b) => ({
+    user_id: b.user_id,
+    balance: b.net,
+  }));
 }
