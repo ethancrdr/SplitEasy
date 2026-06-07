@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
       );
     }
 
+    revalidatePath('/dashboard');
     return NextResponse.json({ trip });
   } catch (error) {
     console.error('Create trip error:', error);
