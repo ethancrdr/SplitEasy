@@ -271,6 +271,19 @@ export const en: Dictionary = {
       body: 'Add your first expense to start tracking who owes what.',
     },
   },
+  balances: {
+    title: 'Your balances',
+    subtitle: 'What you are owed and what you owe, all in one place.',
+    totalOwed: 'Total owed to you',
+    totalOwes: 'Total you owe',
+    byGroup: 'Balances by group',
+    persons: 'people',
+    empty: {
+      title: 'No balances yet',
+      body: 'Create a group and add an expense to see balances calculated automatically.',
+      viewGroups: 'Go to groups',
+    },
+  },
   activity: {
     title: 'Activity',
     subtitle: 'The latest expenses across your groups, in chronological order.',

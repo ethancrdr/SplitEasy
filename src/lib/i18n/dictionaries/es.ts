@@ -271,6 +271,19 @@ export const es: Dictionary = {
       body: 'Agrega tu primer gasto para empezar a llevar el control de quién debe qué.',
     },
   },
+  balances: {
+    title: 'Tus saldos',
+    subtitle: 'Lo que te deben y lo que debes, en un solo lugar.',
+    totalOwed: 'Te deben en total',
+    totalOwes: 'Debes en total',
+    byGroup: 'Saldos por grupo',
+    persons: 'personas',
+    empty: {
+      title: 'Sin saldos todavía',
+      body: 'Crea un grupo y agrega un gasto para ver los saldos calcularse automáticamente.',
+      viewGroups: 'Ir a grupos',
+    },
+  },
   activity: {
     title: 'Actividad',
     subtitle: 'Los últimos gastos de tus grupos, en orden cronológico.',
