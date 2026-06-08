@@ -162,10 +162,10 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
               <span className="text-[12.5px] font-semibold text-[var(--muted)]">{t('trip.balances.settleUp')}</span>
               <Link
                 href="/balances"
-                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--foreground)] hover:text-[var(--primary)] transition-colors duration-300"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-white text-[12px] font-semibold shadow-[0_4px_10px_rgba(31,201,160,0.3)] hover:shadow-[0_6px_14px_rgba(31,201,160,0.4)] hover:-translate-y-0.5 transition-all duration-300"
+                style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
               >
-                {t('dashboard.viewAll')}
-                <CaretRight size={12} weight="bold" />
+                Saldar →
               </Link>
             </div>
           </Bezel>
