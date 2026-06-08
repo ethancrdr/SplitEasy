@@ -26,8 +26,34 @@ export async function recordSettlement(
     return { success: false, error: error.message };
   }
 
+  const { data: trip } = await supabase
+    .from('trips')
+    .select('name, currency')
+    .eq('id', tripId)
+    .single();
+
+  const { data: fromProfile } = await supabase
+    .from('profiles')
+    .select('full_name')
+    .eq('id', fromUserId)
+    .single();
+
+  await supabase.from('notifications').insert({
+    user_id: toUserId,
+    type: 'settlement_received',
+    data: {
+      fromName: fromProfile?.full_name ?? 'Someone',
+      amount,
+      currency: trip?.currency ?? 'USD',
+      groupName: trip?.name ?? '',
+      tripId,
+    },
+  });
+
   revalidatePath(`/trips/${tripId}/settle`);
   revalidatePath(`/trips/${tripId}`);
+  revalidatePath('/activity');
+  revalidatePath('/balances');
 
   return { success: true };
 }
