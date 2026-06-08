@@ -64,6 +64,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to join trip' }, { status: 500 });
     }
 
+  // Notify existing members that someone joined
+  const { data: existingMembers } = await supabase
+    .from('trip_members')
+    .select('user_id')
+    .eq('trip_id', invite.trip_id)
+    .neq('user_id', user.id);
+
+  if (existingMembers?.length) {
+    const { data: joinerProfile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    await supabase.from('notifications').insert(
+      existingMembers.map((m) => ({
+        user_id: m.user_id,
+        type: 'member_joined',
+        data: {
+          joinerName: joinerProfile?.full_name ?? 'Someone',
+          groupName: invite.trip?.name ?? '',
+          tripId: invite.trip_id,
+        },
+      }))
+    );
+  }
+
     await supabase
       .from('invites')
       .update({ used_at: new Date().toISOString() })
