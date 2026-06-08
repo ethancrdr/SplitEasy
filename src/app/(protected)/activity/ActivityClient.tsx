@@ -2,27 +2,40 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { CheckCircle } from '@phosphor-icons/react/dist/ssr';
 import { Card, Avatar } from '@/components/ui/wireframe';
 import { useT } from '@/lib/i18n/I18nProvider';
 
-interface Activity {
-  id: string;
-  type: 'expense_added';
-  tripId: string;
-  tripName: string;
-  expenseName: string;
-  amount: number;
-  currency: string;
-  payerName: string;
-  createdAt: string;
-}
+export type ActivityItem =
+  | {
+      id: string;
+      type: 'expense_added';
+      tripId: string;
+      tripName: string;
+      expenseName: string;
+      amount: number;
+      currency: string;
+      payerName: string;
+      createdAt: string;
+    }
+  | {
+      id: string;
+      type: 'settlement_recorded';
+      tripId: string;
+      tripName: string;
+      fromName: string;
+      toName: string;
+      amount: number;
+      currency: string;
+      createdAt: string;
+    };
 
 interface ActivityClientProps {
-  activities: Activity[];
+  activities: ActivityItem[];
 }
 
 const currencySymbols: Record<string, string> = {
-  USD: '$', EUR: '€', GBP: '£', CRC: '₡', MXN: '$', COP: '$'
+  USD: '$', EUR: '€', GBP: '£', CRC: '₡', MXN: '$', COP: '$',
 };
 
 function timeAgo(dateStr: string): string {
@@ -43,6 +56,8 @@ function timeAgo(dateStr: string): string {
 
 export function ActivityClient({ activities }: ActivityClientProps) {
   const t = useT();
+  const sym = (currency: string) => currencySymbols[currency] || '$';
+
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
@@ -86,18 +101,42 @@ export function ActivityClient({ activities }: ActivityClientProps) {
                   i < activities.length - 1 ? 'border-b border-[var(--border-soft)]' : ''
                 }`}
               >
-                <Avatar name={activity.payerName} size={42} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[15px] font-semibold text-[var(--foreground)]">
-                    <b className="font-bold">{activity.payerName}</b> {t('activity.added')} <b className="font-bold">{activity.expenseName}</b>
-                  </p>
-                  <p className="text-[12.5px] font-bold text-[var(--muted)] mt-0.5">
-                    {activity.tripName} · {timeAgo(activity.createdAt)}
-                  </p>
-                </div>
-                <span className="font-numeric text-[15px] font-semibold text-[var(--foreground)]">
-                  {currencySymbols[activity.currency] || '$'}{activity.amount.toLocaleString()}
-                </span>
+                {activity.type === 'expense_added' ? (
+                  <>
+                    <Avatar name={activity.payerName} size={42} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-semibold text-[var(--foreground)]">
+                        <b className="font-bold">{activity.payerName}</b>{' '}
+                        {t('activity.added')}{' '}
+                        <b className="font-bold">{activity.expenseName}</b>
+                      </p>
+                      <p className="text-[12.5px] font-bold text-[var(--muted)] mt-0.5">
+                        {activity.tripName} · {timeAgo(activity.createdAt)}
+                      </p>
+                    </div>
+                    <span className="font-numeric text-[15px] font-semibold text-[var(--foreground)]">
+                      {sym(activity.currency)}{activity.amount.toLocaleString()}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-[42px] h-[42px] rounded-full bg-[var(--primary)]/15 flex items-center justify-center flex-shrink-0">
+                      <CheckCircle size={20} weight="fill" className="text-[var(--primary)]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-semibold text-[var(--foreground)]">
+                        <b className="font-bold">{activity.fromName}</b>
+                        <span className="text-[var(--muted)] font-normal"> le pagó </span>
+                        <b className="font-bold">{sym(activity.currency)}{activity.amount.toLocaleString()}</b>
+                        <span className="text-[var(--muted)] font-normal"> a </span>
+                        <b className="font-bold">{activity.toName}</b>
+                      </p>
+                      <p className="text-[12.5px] font-bold text-[var(--muted)] mt-0.5">
+                        {activity.tripName} · {timeAgo(activity.createdAt)}
+                      </p>
+                    </div>
+                  </>
+                )}
               </Link>
             ))}
           </Card>
