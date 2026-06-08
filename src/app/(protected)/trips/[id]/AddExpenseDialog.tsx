@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar } from '@/components/ui/wireframe';
 import { getCategoryInfo } from '@/components/ui/wireframe';
 import { calculateSplits } from '@/lib/balance';
+import { createExpense, updateExpense, type ExpensePayload } from './expense-actions';
 import { formatMoney, getCurrencySymbol } from '@/lib/currency';
 import {
   CATEGORIES,
@@ -247,58 +248,25 @@ export function AddExpenseDialog({
         finalReceiptUrl = supabase.storage.from('receipts').getPublicUrl(path).data.publicUrl;
       }
 
-      const splitMap = calculateSplits(amountNum, participantIds, splitMode, customValues);
-      const buildSplits = (expenseId: string) =>
-        participantIds.map((userId) => ({
-          expense_id: expenseId,
-          user_id: userId,
-          amount: splitMap.get(userId) ?? 0,
-          split_type: splitMode,
-        }));
+      const payload: ExpensePayload = {
+        tripId: trip.id,
+        name: description,
+        amount: amountNum,
+        category,
+        paidBy: payerId,
+        participantIds,
+        splitMode,
+        customValues,
+        receiptUrl: finalReceiptUrl,
+      };
 
-      if (isEdit && expense) {
-        const { error: expenseError } = await supabase
-          .from('expenses')
-          .update({ name: description, amount: amountNum, category, paid_by: payerId, receipt_url: finalReceiptUrl })
-          .eq('id', expense.id);
-        if (expenseError) throw expenseError;
+      const result = isEdit && expense
+        ? await updateExpense(expense.id, payload)
+        : await createExpense(payload);
 
-        const { error: delError } = await supabase
-          .from('expense_splits')
-          .delete()
-          .eq('expense_id', expense.id);
-        if (delError) throw delError;
+      if (result.error) throw new Error(result.error);
 
-        const { error: splitError } = await supabase
-          .from('expense_splits')
-          .insert(buildSplits(expense.id));
-        if (splitError) throw splitError;
-
-        toast.success('Gasto actualizado');
-      } else {
-        const { data: newExpense, error: expenseError } = await supabase
-          .from('expenses')
-          .insert({
-            trip_id: trip.id,
-            paid_by: payerId,
-            name: description,
-            amount: amountNum,
-            category,
-            date: new Date().toISOString(),
-            receipt_url: finalReceiptUrl,
-          })
-          .select()
-          .single();
-        if (expenseError) throw expenseError;
-
-        const { error: splitError } = await supabase
-          .from('expense_splits')
-          .insert(buildSplits(newExpense.id));
-        if (splitError) throw splitError;
-
-        toast.success('Gasto agregado');
-      }
-
+      toast.success(isEdit ? 'Gasto actualizado' : 'Gasto agregado');
       onOpenChange(false);
       onSuccess();
     } catch (error) {
