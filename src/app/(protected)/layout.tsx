@@ -19,6 +19,7 @@ import {
 import { useT } from '@/lib/i18n/I18nProvider';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
+import { NotificationsPanel } from '@/components/ui/notifications-panel';
 
 interface User {
   id: string;
@@ -142,6 +143,7 @@ export default function ProtectedLayout({
             <span className="flex-1 text-left">{t('nav.search')}</span>
             <kbd className="px-1.5 h-5 rounded-md bg-[var(--surface)] border border-[var(--border)] text-[10.5px] font-bold text-[var(--muted)]">⌘K</kbd>
           </button>
+          <NotificationsPanel />
           <ThemeToggle />
         </div>
 
@@ -163,9 +165,6 @@ export default function ProtectedLayout({
               >
                 <Icon size={18} weight={isActive ? 'fill' : 'regular'} />
                 <span>{item.label}</span>
-                {item.id === '/activity' && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--destructive)] pulse-soft" />
-                )}
               </Link>
             );
           })}
@@ -227,13 +226,7 @@ export default function ProtectedLayout({
           <div className="flex-1" />
           <LanguageSwitcher compact />
           <ThemeToggle />
-          <button
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] hover:bg-[var(--surface)] transition-colors duration-300 relative"
-            aria-label="Notifications"
-          >
-            <Bell size={18} weight="regular" />
-            <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-[var(--destructive)] pulse-soft" />
-          </button>
+          <NotificationsPanel />
         </header>
 
         <main className="flex-1 overflow-auto pb-24">{children}</main>
