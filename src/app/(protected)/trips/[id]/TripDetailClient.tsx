@@ -175,17 +175,38 @@ export function TripDetailClient({
 
             <div className="mt-2">
               {activeTab === 'exp' && (
-                expenses.length > 0 ? (
-                  <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
-                    {expenses.map((expense, i) => (
-                      <div key={expense.id} className={i < expenses.length - 1 ? 'border-b border-[var(--border)]/60' : ''}>
-                        <ExpenseRow expense={expense} symbol={symbol} members={members} currentUserId={currentUserId} onEdit={setEditingExpense} onDelete={setDeletingExpense} />
-                      </div>
-                    ))}
-                  </Bezel>
-                ) : (
-                  <EmptyTrip onAddExpense={() => setAddExpenseOpen(true)} tripId={trip.id} />
-                )
+                <>
+                  {balanceKind !== 'settled' && expenses.length > 0 && (
+                    <div className={`flex items-center justify-between px-4 py-2.5 rounded-[14px] mb-4 ${
+                      balanceKind === 'owe'
+                        ? 'bg-[var(--destructive)]/10 text-[var(--destructive)]'
+                        : 'bg-[var(--primary)]/10 text-[var(--primary-dk)]'
+                    }`}>
+                      <span className="text-[13px] font-semibold">
+                        {balanceKind === 'owe'
+                          ? `Debes ${symbol}${Math.abs(balanceAmount).toLocaleString()}`
+                          : `Te deben ${symbol}${Math.abs(balanceAmount).toLocaleString()}`}
+                      </span>
+                      <Link
+                        href={`/trips/${trip.id}/settle`}
+                        className="text-[12px] font-bold hover:underline underline-offset-2"
+                      >
+                        Saldar →
+                      </Link>
+                    </div>
+                  )}
+                  {expenses.length > 0 ? (
+                    <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
+                      {expenses.map((expense, i) => (
+                        <div key={expense.id} className={i < expenses.length - 1 ? 'border-b border-[var(--border)]/60' : ''}>
+                          <ExpenseRow expense={expense} symbol={symbol} members={members} currentUserId={currentUserId} onEdit={setEditingExpense} onDelete={setDeletingExpense} />
+                        </div>
+                      ))}
+                    </Bezel>
+                  ) : (
+                    <EmptyTrip onAddExpense={() => setAddExpenseOpen(true)} tripId={trip.id} />
+                  )}
+                </>
               )}
 
               {activeTab === 'bal' && (
