@@ -4,17 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  Card,
-  Avatar,
-  BalanceTag,
-  MintButton,
-  IconButton,
-  EmptyState,
-  getCategoryInfo,
-  fmt,
-  SegmentedControl,
-} from '@/components/ui/wireframe';
+import { Avatar, getCategoryInfo, fmt } from '@/components/ui/wireframe';
 import {
   Dialog,
   DialogContent,
@@ -23,12 +13,10 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { CATEGORIES, CATEGORY_LABELS, CURRENCIES } from '@/lib/constants';
 import { AddExpenseDialog } from './AddExpenseDialog';
 import { DeleteExpenseDialog } from './DeleteExpenseDialog';
-import { Bezel, Reveal, Stagger, Eyebrow } from '@/components/ui/primitives';
+import { Bezel, Reveal } from '@/components/ui/primitives';
 import { MagneticButton } from '@/components/ui/magnetic-button';
-import { BouncyNumber } from '@/components/ui/bouncy-number';
 import { recordSettlement } from './settle/actions';
 import {
   ArrowLeft,
