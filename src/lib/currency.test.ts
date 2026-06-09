@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatMoney, getCurrencySymbol, convertCurrency } from './currency';
+import { formatMoney, getCurrencySymbol, convertCurrency, sumConverted, toCurrencyCode } from './currency';
 
 describe('formatMoney', () => {
   it('formats two-decimal currencies with cents and thousands separators', () => {
@@ -32,5 +32,67 @@ describe('convertCurrency', () => {
     const rates = { USD: 1, EUR: 0.5, GBP: 0.79, CRC: 525, MXN: 17, COP: 3950 };
     // 100 EUR -> 200 USD
     expect(convertCurrency(100, 'EUR', 'USD', rates)).toBe(200);
+  });
+});
+
+describe('sumConverted', () => {
+  const rates = { USD: 1, EUR: 0.5, GBP: 0.79, CRC: 525, MXN: 20, COP: 3950 };
+
+  it('sums same-currency amounts without conversion', () => {
+    expect(
+      sumConverted(
+        [
+          { amount: 10.25, currency: 'USD' },
+          { amount: 5.75, currency: 'USD' },
+        ],
+        'USD',
+        rates
+      )
+    ).toBe(16);
+  });
+
+  it('converts mixed currencies to the target before summing', () => {
+    // 100 EUR -> 200 USD; 200 MXN -> 10 USD
+    expect(
+      sumConverted(
+        [
+          { amount: 100, currency: 'EUR' },
+          { amount: 200, currency: 'MXN' },
+        ],
+        'USD',
+        rates
+      )
+    ).toBe(210);
+  });
+
+  it('returns 0 for an empty list', () => {
+    expect(sumConverted([], 'MXN', rates)).toBe(0);
+  });
+
+  it('rounds the result to cents', () => {
+    // 1 USD -> 525 CRC, 0.333 USD -> 174.825 CRC; total 699.83 after rounding
+    expect(
+      sumConverted(
+        [
+          { amount: 1, currency: 'USD' },
+          { amount: 0.333, currency: 'USD' },
+        ],
+        'CRC',
+        rates
+      )
+    ).toBe(699.83);
+  });
+});
+
+describe('toCurrencyCode', () => {
+  it('passes through supported codes', () => {
+    expect(toCurrencyCode('USD')).toBe('USD');
+    expect(toCurrencyCode('CRC')).toBe('CRC');
+  });
+
+  it('falls back to MXN for unknown or missing values', () => {
+    expect(toCurrencyCode('XYZ')).toBe('MXN');
+    expect(toCurrencyCode(null)).toBe('MXN');
+    expect(toCurrencyCode(undefined)).toBe('MXN');
   });
 });
