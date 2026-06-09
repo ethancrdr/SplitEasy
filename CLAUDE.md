@@ -115,19 +115,22 @@ Everything committed here — never commit directly to `main`.
 - **Activity feed**: now shows `settlement_recorded` events alongside `expense_added`
 - **Settle banner**: expenses tab shows coral/mint banner with "Saldar →" when balance outstanding
 - **Dashboard settle CTA**: owes card has mint pill "Saldar →" button linking to `/balances`
+- **Real dashboard data**: `src/lib/trip-balances.ts` (shared fetch + `computeTripFigures`) feeds dashboard and balances via `useTripBalances`; fake `count × 1.7` numbers removed
+- **Multi-currency aggregation**: server pages fetch `profiles.default_currency` + `getExchangeRates()`, clients aggregate with `sumConverted()` — needs `EXCHANGE_RATES_APP_ID` env var (falls back to static rates)
+- **Solo-group UX**: 1-member groups show total spent + invite CTA instead of "all settled" (banner + balance tab)
+- **TripDetailClient i18n**: settle dialog, expense rows, banner, balance tab — all via `t()` keys
+- **Error/loading pages**: `(protected)/error.tsx`; `loading.tsx` for profile, trips/new, trips/[id]/settings; loading bgs use CSS vars
+- **PWA icons**: branded `icon-192.png`/`icon-512.png` in `public/`, wired in `manifest.ts`; favicon recolored to brand mint
+- **CSV export**: `trips/[id]/export/route.ts` (csv/json)
 
 ## What's next (priority order)
 1. **Apply pending Supabase migrations** (user must do manually — 00013–00016)
-2. **A11y** — icon-only buttons need `aria-label`; hover-only actions need `focus-within`
-3. **Error pages** — `global-error.tsx`, `not-found.tsx`, segment `error.tsx`/`loading.tsx`
-4. **Vercel deploy** — connect repo, set env vars (`SUPABASE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`)
-5. **PWA icons** — 192×192 and 512×512 PNG in `public/`
-6. **Data export** — CSV per group at `src/app/(protected)/trips/[id]/export/route.ts`
-7. **Receipt uploads** — Supabase Storage bucket `receipts`, file input in AddExpenseDialog
-8. **Email notifications** — Resend is installed but unused
+2. **Manual 2-user verification** — invite flow, expense split, settle, multi-currency dashboard aggregate
+3. **Vercel deploy** — connect repo, set env vars (`SUPABASE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `RESEND_API_KEY`, `EXCHANGE_RATES_APP_ID`)
+4. **Email notifications** — Resend wired for invites only; expense/settlement emails pending
 
 ## Rules
-- `npm test` must pass before every commit (22 tests)
+- `npm test` must pass before every commit (37 tests)
 - `npm run typecheck && npm run lint` must be clean
 - Always work on a feature branch, never commit directly to `main`
 - No comments unless the WHY is non-obvious
