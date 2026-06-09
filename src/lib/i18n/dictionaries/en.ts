@@ -393,6 +393,11 @@ export const en: Dictionary = {
     signInRequired: 'Please sign in',
     error: 'Something went wrong',
   },
+  errorPage: {
+    title: 'Something went wrong',
+    body: 'An unexpected error occurred. You can try again.',
+    retry: 'Try again',
+  },
   theme: {
     light: 'Light',
     dark: 'Dark',

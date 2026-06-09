@@ -212,7 +212,7 @@ export function MintButton({ children, className, onClick, variant = 'primary' }
   );
 }
 
-export function IconButton({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
+export function IconButton({ children, onClick, className, ...rest }: { children: React.ReactNode; onClick?: () => void; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       onClick={onClick}
@@ -220,6 +220,7 @@ export function IconButton({ children, onClick, className }: { children: React.R
         'w-11 h-11 rounded-[13px] bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center hover:bg-[var(--bg-elevated)] transition-all',
         className
       )}
+      {...rest}
     >
       {children}
     </button>

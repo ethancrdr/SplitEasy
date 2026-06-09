@@ -393,6 +393,11 @@ export const es: Dictionary = {
     signInRequired: 'Por favor inicia sesión',
     error: 'Algo salió mal',
   },
+  errorPage: {
+    title: 'Algo salió mal',
+    body: 'Ocurrió un error inesperado. Puedes intentarlo de nuevo.',
+    retry: 'Intentar de nuevo',
+  },
   theme: {
     light: 'Claro',
     dark: 'Oscuro',

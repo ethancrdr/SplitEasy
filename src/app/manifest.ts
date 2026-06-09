@@ -11,8 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#0f1311',
     theme_color: '#1FC9A0',
     icons: [
-      // TODO (Phase 5 PWA): add 192x192 and 512x512 PNG icons for full installability.
       { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }
