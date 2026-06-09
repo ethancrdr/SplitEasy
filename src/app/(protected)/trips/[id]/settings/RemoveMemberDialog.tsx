@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { removeMember } from './actions';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import type { TripMember } from '@/types';
@@ -37,14 +37,12 @@ export function RemoveMemberDialog({
 
     setLoading(true);
     try {
-      const supabase = createClient();
+      const result = await removeMember(member.id, tripId);
 
-      const { error } = await supabase
-        .from('trip_members')
-        .delete()
-        .eq('id', member.id);
-
-      if (error) throw error;
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
 
       toast.success('Miembro eliminado');
       onOpenChange(false);

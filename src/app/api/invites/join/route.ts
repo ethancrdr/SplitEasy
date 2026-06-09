@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -95,6 +96,9 @@ export async function POST(request: Request) {
       .from('invites')
       .update({ used_at: new Date().toISOString() })
       .eq('id', invite.id);
+
+    revalidatePath('/dashboard');
+    revalidatePath('/balances');
 
     return NextResponse.json({
       success: true,

@@ -47,6 +47,12 @@ export default async function SettlePage({ params }: PageProps) {
     .select('*, splits:expense_splits(*)')
     .eq('trip_id', id);
 
+  const { data: settlements } = await supabase
+    .from('settlements')
+    .select('*')
+    .eq('trip_id', id)
+    .order('settled_at', { ascending: false });
+
   const tripMembers = (trip.trip_members || []) as TripMember[];
   const profiles = new Map<string, Profile>();
   tripMembers.forEach((m) => {
@@ -55,15 +61,10 @@ export default async function SettlePage({ params }: PageProps) {
   const balances = calculateNetBalances(
     (expenses as Expense[]) || [],
     tripMembers.map((m) => m.user_id),
-    profiles
+    profiles,
+    (settlements ?? []).map(s => ({ from_user_id: s.from_user_id, to_user_id: s.to_user_id, amount: s.amount }))
   );
   const transactions = calculateMinTransactions(balances);
-
-  const { data: settlements } = await supabase
-    .from('settlements')
-    .select('*')
-    .eq('trip_id', id)
-    .order('settled_at', { ascending: false });
 
   const members = tripMembers;
   const currency = trip.currency as CurrencyCode;

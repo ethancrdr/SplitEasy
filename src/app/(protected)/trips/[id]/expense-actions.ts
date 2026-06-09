@@ -153,3 +153,34 @@ export async function updateExpense(
 
   return {};
 }
+
+export async function deleteExpense(
+  expenseId: string,
+  tripId: string
+): Promise<{ error?: string }> {
+  const supabase = await createClient();
+
+  const { data: expense } = await supabase
+    .from('expenses')
+    .select('id, trip_id')
+    .eq('id', expenseId)
+    .single();
+
+  if (!expense) return { error: 'Expense not found' };
+
+  await supabase.from('expense_splits').delete().eq('expense_id', expenseId);
+
+  const { error } = await supabase
+    .from('expenses')
+    .delete()
+    .eq('id', expenseId);
+
+  if (error) return { error: error.message };
+
+  revalidatePath('/dashboard');
+  revalidatePath('/activity');
+  revalidatePath('/balances');
+  revalidatePath(`/trips/${tripId}`);
+
+  return {};
+}

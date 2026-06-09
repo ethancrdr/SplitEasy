@@ -18,23 +18,27 @@ import { BouncyNumber } from '@/components/ui/bouncy-number';
 import { MagneticButton } from '@/components/ui/magnetic-button';
 import { Bezel, Reveal, Stagger, Eyebrow } from '@/components/ui/primitives';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useTripBalances } from '@/lib/hooks/use-trip-balances';
+import { formatMoney, getCurrencySymbol, sumConverted } from '@/lib/currency';
+import type { CurrencyCode } from '@/lib/constants';
 import type { User } from '@supabase/supabase-js';
-import type { TripWithMembers } from '@/types';
+import type { TripWithBalances } from '@/types';
 
 const AVATAR_PALETTE = ['#1FC9A0', '#FF7A6B', '#9B8CFF', '#F5B73C', '#56B6E6', '#F47FB0'];
 
 interface DashboardClientProps {
   user: User;
-  initialTrips: TripWithMembers[];
+  defaultCurrency: CurrencyCode;
+  rates: Record<CurrencyCode, number>;
 }
 
 type StatusFilter = 'active' | 'archived';
 
-export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
+export function DashboardClient({ user, defaultCurrency, rates }: DashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useT();
-  const [trips] = React.useState(initialTrips);
+  const { data: trips, isLoading, error } = useTripBalances(user.id);
   const userName = user.user_metadata?.full_name?.split(' ')[0];
   const [query, setQuery] = React.useState(searchParams.get('q') ?? '');
   const [status, setStatus] = React.useState<StatusFilter>(
@@ -61,9 +65,11 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const tripsSafe = React.useMemo(() => trips ?? [], [trips]);
+
   const visibleTrips = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return trips.filter((trip) => {
+    return tripsSafe.filter((trip) => {
       if (status === 'active' && trip.is_archived) return false;
       if (status === 'archived' && !trip.is_archived) return false;
       if (!q) return true;
@@ -72,14 +78,25 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
         (trip.description || '').toLowerCase().includes(q)
       );
     });
-  }, [trips, query, status]);
+  }, [tripsSafe, query, status]);
 
   const totals = React.useMemo(() => {
-    const active = trips.filter((trip) => !trip.is_archived);
-    const owed = active.length * 1.7;
-    const owes = active.length * 0.6;
-    return { owed, owes, count: active.length };
-  }, [trips]);
+    const active = tripsSafe.filter((trip) => !trip.is_archived);
+    const spent = sumConverted(
+      active.map((trip) => ({ amount: trip.userSpent, currency: trip.currency })),
+      defaultCurrency,
+      rates
+    );
+    const owes = sumConverted(
+      active
+        .filter((trip) => trip.userBalance < 0)
+        .map((trip) => ({ amount: -trip.userBalance, currency: trip.currency })),
+      defaultCurrency,
+      rates
+    );
+    const settledCount = active.filter((trip) => trip.kind === 'settled').length;
+    return { spent, owes, settledCount, count: active.length };
+  }, [tripsSafe, defaultCurrency, rates]);
 
   return (
     <div className="relative min-h-screen bg-[var(--bg)]">
@@ -129,8 +146,8 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
                 {t('dashboard.stats.totalSpent')}
               </p>
               <p className="mt-3 font-display text-[64px] sm:text-[80px] md:text-[96px] leading-[0.95] tracking-[-0.04em] font-semibold text-[var(--foreground)]">
-                +<BouncyNumber value={Math.round(totals.owed * 100)} format={(n) => Math.round(n / 100).toLocaleString()} className="text-[var(--foreground)]" />
-                <span className="text-[28px] sm:text-[32px] md:text-[40px] text-[var(--muted)] ml-2 font-medium">MXN</span>
+                <BouncyNumber value={Math.round(totals.spent * 100)} format={(n) => Math.round(n / 100).toLocaleString()} className="text-[var(--foreground)]" />
+                <span className="text-[28px] sm:text-[32px] md:text-[40px] text-[var(--muted)] ml-2 font-medium">{defaultCurrency}</span>
               </p>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-2.5">
@@ -140,7 +157,7 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[var(--border)]/60 text-[12.5px] font-semibold text-[var(--foreground)]">
                 <Users size={12} weight="bold" className="text-[var(--primary)]" />
-                {Math.round(totals.owed * 1.4)} {t('dashboard.stats.settled')}
+                {totals.settledCount} {t('dashboard.stats.settled')}
               </span>
             </div>
           </Bezel>
@@ -153,7 +170,7 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
           >
             <Eyebrow dot={false}>{t('trip.balances.youOwe')}</Eyebrow>
             <p className="font-display text-[44px] md:text-[56px] leading-[0.95] tracking-[-0.035em] font-semibold text-[var(--foreground)]">
-              $<BouncyNumber value={Math.round(totals.owes * 100)} format={(n) => Math.round(n / 100).toLocaleString()} />
+              {getCurrencySymbol(defaultCurrency)}<BouncyNumber value={Math.round(totals.owes * 100)} format={(n) => Math.round(n / 100).toLocaleString()} />
             </p>
             <p className="text-[13.5px] text-[var(--muted)] leading-relaxed -mt-3">
               {t('dashboard.acrossGroups')}
@@ -165,7 +182,7 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-white text-[12px] font-semibold shadow-[0_4px_10px_rgba(31,201,160,0.3)] hover:shadow-[0_6px_14px_rgba(31,201,160,0.4)] hover:-translate-y-0.5 transition-all duration-300"
                 style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
               >
-                Saldar →
+                {t('trip.balances.settleUp')} →
               </Link>
             </div>
           </Bezel>
@@ -183,7 +200,29 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
           </div>
         </Reveal>
 
-        {trips.length === 0 ? (
+        {isLoading ? (
+          <Reveal>
+            <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
+              <div className="mx-auto w-16 h-16 rounded-full shimmer mb-5" />
+              <div className="h-7 w-48 shimmer rounded-md mx-auto" />
+              <div className="mt-2 h-4 w-64 shimmer rounded-md mx-auto" />
+            </Bezel>
+          </Reveal>
+        ) : error ? (
+          <Reveal>
+            <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
+              <p className="text-[15px] font-semibold text-[var(--destructive)]">
+                {t('common.error') || 'Error loading groups'}
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg)] hover:bg-[var(--bg-elevated)] text-[var(--foreground)] text-[13px] font-semibold transition-colors duration-300"
+              >
+                {t('common.retry') || 'Retry'}
+              </button>
+            </Bezel>
+          </Reveal>
+        ) : tripsSafe.length === 0 ? (
           <Reveal>
             <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
               <div className="mx-auto w-16 h-16 rounded-full bg-[#1FC9A0]/10 flex items-center justify-center mb-5">
@@ -281,7 +320,7 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
   );
 }
 
-function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
+function TripCard({ trip, index }: { trip: TripWithBalances; index: number }) {
   const t = useT();
   const isWide = index === 0;
   return (
@@ -344,13 +383,13 @@ function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
               {t('trip.card.spentSoFar')}
             </p>
             <p className="mt-1 font-display text-[28px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">
-              ${trip.expense_count ? trip.expense_count * 184 : 0}
+              {formatMoney(trip.totalSpent, trip.currency)}
             </p>
           </div>
           <div className="h-1.5 w-24 rounded-full bg-[var(--bg)] overflow-hidden">
             <div
               className="h-full rounded-full bg-[#1FC9A0]"
-              style={{ width: `${Math.min(100, (trip.expense_count || 0) * 12)}%` }}
+              style={{ width: `${trip.totalSpent > 0 ? Math.min(100, (trip.userSpent / trip.totalSpent) * 100) : 0}%` }}
             />
           </div>
         </div>
