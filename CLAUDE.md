@@ -1,4 +1,4 @@
-# SplitEasy — Claude context
+# SplitEasy — Project Context
 
 ## Stack
 - Next.js 14 App Router, TypeScript strict, Tailwind CSS, Radix UI
@@ -12,6 +12,43 @@
 - **UI strings** use "group/grupo" — all user-facing copy is in `en.ts`/`es.ts`
 - Group types: `trip | household | couple | event | project | other` (column `group_type` on `trips` table)
 
+## Directory structure
+```
+src/
+  app/
+    (protected)/          # Auth-gated routes
+      dashboard/          # DashboardClient.tsx
+      trips/[id]/         # TripDetailClient, AddExpenseDialog, expense-actions.ts, settle/
+      trips/new/          # Create group form
+      balances/           # BalancesClient.tsx
+      activity/           # ActivityClient.tsx (shows expenses + settlements)
+      profile/            # ProfileClient.tsx
+    api/
+      trips/create/       # POST — creates trip, revalidates /dashboard
+      invites/create/     # POST — generates invite link
+      invites/join/       # POST — joins via token, fires member_joined notifications
+    page.tsx              # Landing page
+    globals.css           # CSS vars for theming
+  components/ui/
+    primitives.tsx        # Bezel, Reveal, Stagger, Eyebrow
+    wireframe.tsx         # Card, Avatar, AvatarStack, BalanceTag, SegmentedControl, MintButton, IconButton, EmptyState
+    scroll-motion.tsx     # StackedCards, Parallax, CountUp (GSAP)
+    notifications-panel.tsx  # Bell button + Radix Popover with unread badge
+  lib/
+    balance.ts            # All split math — use this, don't reimplement
+    currency.ts           # formatMoney(), getExchangeRates()
+    constants.ts          # CATEGORIES, GROUP_TYPES, CURRENCIES
+    supabase/
+      client.ts           # createClient() for client components
+      server.ts           # createClient() for server components / route handlers
+    i18n/
+      I18nProvider.tsx    # useT() hook
+      dictionaries/en.ts  # All EN strings
+      dictionaries/es.ts  # All ES strings
+  types/index.ts          # Expense, Trip, ExpenseSplit, Member
+supabase/migrations/      # SQL migrations (00001–00016)
+```
+
 ## Key files
 - `src/lib/balance.ts` — canonical balance/split math (largest-remainder, all split modes)
 - `src/lib/currency.ts` — `formatMoney()`, zero-decimal currencies (CRC, COP)
@@ -20,6 +57,8 @@
 - `src/components/ui/primitives.tsx` — `Bezel` (double-bezel card), `Reveal`, `Stagger`, `Eyebrow`
 - `src/components/ui/wireframe.tsx` — `Card`, `Avatar`, `AvatarStack`, `BalanceTag`, `SegmentedControl`, `MintButton`, `IconButton`, `EmptyState`
 - `src/components/ui/scroll-motion.tsx` — `StackedCards`, `Parallax`, `CountUp` (GSAP-powered)
+- `src/components/ui/notifications-panel.tsx` — `NotificationsPanel` (Radix Popover, client-side fetch)
+- `src/app/(protected)/trips/[id]/expense-actions.ts` — `createExpense`, `updateExpense` server actions
 
 ## CSS theming
 All colors must use CSS custom properties from `src/app/globals.css` — never hardcode hex values in components.
@@ -28,12 +67,30 @@ Key vars: `--bg`, `--bg-elevated`, `--surface`, `--foreground`, `--foreground-so
 
 Exception: landing page `StackedCards` cards are intentionally always `bg-white` with hardcoded `text-[#0A0A0A]` — they are "always-light" cards that stay white in dark mode.
 
+## Supabase patterns
+- Client components: `import { createClient } from '@/lib/supabase/client'`
+- Server components/actions/routes: `import { createClient } from '@/lib/supabase/server'`
+- Auth user: `const { data: { user } } = await supabase.auth.getUser()`
+- Profile row: `profiles` table — `id`, `full_name`, `avatar_url`, `default_currency`, `email_notifications`
+- Notifications row: `notifications` table — `id`, `user_id`, `type`, `data` (JSONB), `read_at`, `created_at`
+- Notification types: `member_joined` | `settlement_received` | `expense_added`
+
+## i18n pattern
+```tsx
+import { useT } from '@/lib/i18n/I18nProvider';
+const t = useT();
+// Usage:
+<h1>{t('dashboard.title')}</h1>
+```
+Add new keys to BOTH `en.ts` and `es.ts` — they must stay in sync.
+
 ## Pending migrations (not yet applied to Supabase)
 - `supabase/migrations/00013_group_type.sql` — adds `group_type` column to `trips`
 - `supabase/migrations/00014_receipts_storage.sql` — receipts storage bucket
 - `supabase/migrations/00015_profile_settings.sql` — adds `default_currency` + `email_notifications` to `profiles`
+- `supabase/migrations/00016_notifications.sql` — notifications table + RLS policies
 
-These must be applied via Supabase dashboard or `supabase db push`.
+Apply via Supabase dashboard SQL editor or `npx supabase db push`.
 
 ## Current branch: `fix/correctness-a11y-prod`
 Everything committed here — never commit directly to `main`.
@@ -48,9 +105,19 @@ Everything committed here — never commit directly to `main`.
 - Non-equal split UI: percentage/exact/shares all have real validated inputs in `AddExpenseDialog`
 - Invite 500: surfaces DB error detail in dev; balance card dark-mode contrast fixed
 - Landing features: duplicate multi-currency removed, settle/invite visuals clarified
+- **Persistence fix**: `revalidatePath('/dashboard')` on group creation; expense writes moved to server action that revalidates dashboard/activity/balances/trip
+- **Expense server action**: `expense-actions.ts` handles create/update + splits + notifications + cache invalidation
+- **Notifications table**: migration `00016_notifications.sql` created (pending apply)
+- **Notifications on join**: `invites/join` inserts `member_joined` for all existing members
+- **Notifications on settlement**: `settle/actions.ts` inserts `settlement_received` for recipient
+- **Notifications on expense**: server action inserts `expense_added` for all trip members (excl. payer)
+- **NotificationsPanel**: bell button with unread badge, Radix Popover list, marks read on open — desktop sidebar + mobile header
+- **Activity feed**: now shows `settlement_recorded` events alongside `expense_added`
+- **Settle banner**: expenses tab shows coral/mint banner with "Saldar →" when balance outstanding
+- **Dashboard settle CTA**: owes card has mint pill "Saldar →" button linking to `/balances`
 
 ## What's next (priority order)
-1. **Apply pending Supabase migrations** (user must do manually)
+1. **Apply pending Supabase migrations** (user must do manually — 00013–00016)
 2. **A11y** — icon-only buttons need `aria-label`; hover-only actions need `focus-within`
 3. **Error pages** — `global-error.tsx`, `not-found.tsx`, segment `error.tsx`/`loading.tsx`
 4. **Vercel deploy** — connect repo, set env vars (`SUPABASE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SENTRY_DSN`)
