@@ -29,6 +29,7 @@ import { DeleteExpenseDialog } from './DeleteExpenseDialog';
 import { Bezel, Reveal, Stagger, Eyebrow } from '@/components/ui/primitives';
 import { MagneticButton } from '@/components/ui/magnetic-button';
 import { BouncyNumber } from '@/components/ui/bouncy-number';
+import { recordSettlement } from './settle/actions';
 import {
   ArrowLeft,
   Plus,
@@ -593,20 +594,17 @@ function SettleDialog({
   const handleSettle = async () => {
     setSaving(true);
     try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
+      const result = await recordSettlement(
+        tripId,
+        settleData.from,
+        settleData.to,
+        settleData.amount
+      );
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase.from('settlements').insert({
-        trip_id: tripId,
-        from_user_id: settleData.from,
-        to_user_id: settleData.to,
-        amount: settleData.amount,
-        created_by: user.id,
-      });
-      if (error) throw error;
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
 
       toast.success('Pago registrado');
       onOpenChange(false);

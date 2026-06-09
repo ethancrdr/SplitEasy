@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { createTrip } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,6 @@ type Step = 'type' | 'info' | 'currency' | 'members';
 
 export default function NewTripPage() {
   const router = useRouter();
-  const supabase = createClient();
 
   const [step, setStep] = React.useState<Step>('info');
   const [loading, setLoading] = React.useState(false);
@@ -70,34 +69,23 @@ export default function NewTripPage() {
 
     setLoading(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-
     try {
-      const response = await fetch('/api/trips/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          description: description.trim() || null,
-          currency,
-          groupType,
-        }),
+      const result = await createTrip({
+        name: name.trim(),
+        description: description.trim() || null,
+        currency,
+        groupType,
       });
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        toast.error(result.error || 'Failed to create trip');
+      if (result.error) {
+        toast.error(result.error);
         setLoading(false);
         return;
       }
 
       toast.success('Group created successfully!');
-      router.push(`/trips/${result.trip.id}`);
+      router.refresh();
+      router.push(`/trips/${result.trip!.id}`);
     } catch (err) {
       console.error('Create group error:', err);
       toast.error('Failed to create group');

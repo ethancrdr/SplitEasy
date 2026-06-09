@@ -8,6 +8,12 @@ export interface MemberBalance {
   owes: number;
 }
 
+export interface Settlement {
+  from_user_id: string;
+  to_user_id: string;
+  amount: number;
+}
+
 /**
  * Calculate net balance for each member in a trip
  * Positive = owed money (creditor), Negative = owes money (debtor)
@@ -15,7 +21,8 @@ export interface MemberBalance {
 export function calculateNetBalances(
   expenses: Expense[],
   memberIds: string[],
-  profiles: Map<string, Profile>
+  profiles: Map<string, Profile>,
+  settlements?: Settlement[]
 ): MemberBalance[] {
   const balances: Record<string, number> = {};
   
@@ -46,6 +53,18 @@ export function calculateNetBalances(
       });
     }
   });
+
+  // Apply settlements: payer gets closer to zero (+amount), receiver gets closer to zero (-amount)
+  if (settlements) {
+    settlements.forEach(s => {
+      if (balances[s.from_user_id] !== undefined) {
+        balances[s.from_user_id] += s.amount;
+      }
+      if (balances[s.to_user_id] !== undefined) {
+        balances[s.to_user_id] -= s.amount;
+      }
+    });
+  }
 
   // Convert to MemberBalance array
   return memberIds.map(userId => {

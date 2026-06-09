@@ -52,6 +52,7 @@ export async function recordSettlement(
 
   revalidatePath(`/trips/${tripId}/settle`);
   revalidatePath(`/trips/${tripId}`);
+  revalidatePath('/dashboard');
   revalidatePath('/activity');
   revalidatePath('/balances');
 

@@ -38,6 +38,14 @@ export interface TripWithMembers extends Trip {
   expense_count?: number;
 }
 
+export interface TripWithBalances extends TripWithMembers {
+  expense_count: number;
+  totalSpent: number;
+  userSpent: number;
+  userBalance: number;
+  kind: 'owed' | 'owe' | 'settled';
+}
+
 // Expense
 export interface Expense {
   id: string;

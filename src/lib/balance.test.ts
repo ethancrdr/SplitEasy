@@ -4,6 +4,7 @@ import {
   calculateNetBalances,
   calculateMinTransactions,
   validateSplits,
+  type Settlement,
 } from './balance';
 import type { Expense, ExpenseSplit, Profile } from '@/types';
 
@@ -184,5 +185,71 @@ describe('calculateMinTransactions', () => {
   it('returns no transactions when everyone is settled', () => {
     const balances = calculateNetBalances([], ['a', 'b'], profiles);
     expect(calculateMinTransactions(balances)).toHaveLength(0);
+  });
+});
+
+describe('calculateNetBalances with settlements', () => {
+  const profiles = new Map<string, Profile>();
+
+  it('adjusts payer net up and receiver net down', () => {
+    const expenses: Expense[] = [
+      makeExpense({ amount: 100, paid_by: 'a', splits: splitsFor({ a: 50, b: 50 }) }),
+    ];
+    const settlements: Settlement[] = [
+      { from_user_id: 'b', to_user_id: 'a', amount: 50 },
+    ];
+
+    const before = calculateNetBalances(expenses, ['a', 'b'], profiles);
+    expect(before.find(b => b.user_id === 'b')!.net).toBe(-50);
+    expect(before.find(b => b.user_id === 'a')!.net).toBe(50);
+
+    const after = calculateNetBalances(expenses, ['a', 'b'], profiles, settlements);
+    expect(after.find(b => b.user_id === 'b')!.net).toBe(0);
+    expect(after.find(b => b.user_id === 'a')!.net).toBe(0);
+  });
+
+  it('partial settlement reduces but does not zero out balances', () => {
+    const expenses: Expense[] = [
+      makeExpense({ amount: 100, paid_by: 'a', splits: splitsFor({ a: 50, b: 50 }) }),
+    ];
+    const settlements: Settlement[] = [
+      { from_user_id: 'b', to_user_id: 'a', amount: 20 },
+    ];
+
+    const result = calculateNetBalances(expenses, ['a', 'b'], profiles, settlements);
+    expect(result.find(b => b.user_id === 'b')!.net).toBe(-30);
+    expect(result.find(b => b.user_id === 'a')!.net).toBe(30);
+  });
+
+  it('multiple settlements accumulate correctly', () => {
+    const expenses: Expense[] = [
+      makeExpense({ amount: 100, paid_by: 'a', splits: splitsFor({ b: 100 }) }),
+    ];
+    const settlements: Settlement[] = [
+      { from_user_id: 'b', to_user_id: 'a', amount: 40 },
+    ];
+
+    const afterFirst = calculateNetBalances(expenses, ['a', 'b'], profiles, settlements);
+    expect(afterFirst.find(b => b.user_id === 'b')!.net).toBe(-60);
+
+    const afterTwo: Settlement[] = [
+      { from_user_id: 'b', to_user_id: 'a', amount: 40 },
+      { from_user_id: 'b', to_user_id: 'a', amount: 60 },
+    ];
+    const final = calculateNetBalances(expenses, ['a', 'b'], profiles, afterTwo);
+    expect(final.find(b => b.user_id === 'b')!.net).toBe(0);
+    expect(final.find(b => b.user_id === 'a')!.net).toBe(0);
+  });
+
+  it('settlements for non-members do not affect balances', () => {
+    const expenses: Expense[] = [
+      makeExpense({ amount: 100, paid_by: 'a', splits: splitsFor({ a: 50, b: 50 }) }),
+    ];
+    const settlements: Settlement[] = [
+      { from_user_id: 'x', to_user_id: 'a', amount: 99 },
+    ];
+
+    const result = calculateNetBalances(expenses, ['a', 'b'], profiles, settlements);
+    expect(result.find(b => b.user_id === 'b')!.net).toBe(-50);
   });
 });

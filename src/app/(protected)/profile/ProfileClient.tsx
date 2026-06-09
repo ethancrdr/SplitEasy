@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { MagneticButton } from '@/components/ui/magnetic-button';
 import { CURRENCIES } from '@/lib/constants';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { updateProfile } from './actions';
 import type { User } from '@supabase/supabase-js';
 
 interface ProfileClientProps {
@@ -81,10 +82,12 @@ export function ProfileClient({ user, profile }: ProfileClientProps) {
   const saveProfile = async (updates: Record<string, unknown>) => {
     setSaving(true);
     try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
-      const { error } = await supabase.from('profiles').update(updates).eq('id', user.id);
-      if (error) throw error;
+      const result = await updateProfile(user.id, updates as {
+        full_name?: string;
+        default_currency?: string;
+        email_notifications?: boolean;
+      });
+      if (result.error) throw new Error(result.error);
       toast.success(t('toast.settled'));
       router.refresh();
     } catch {

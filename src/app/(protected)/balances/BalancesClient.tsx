@@ -2,30 +2,64 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Card, BalanceTag, fmt } from '@/components/ui/wireframe';
+import { Card, BalanceTag } from '@/components/ui/wireframe';
+import { useTripBalances } from '@/lib/hooks/use-trip-balances';
+import { getCurrencySymbol, sumConverted } from '@/lib/currency';
 import { useT } from '@/lib/i18n/I18nProvider';
+import type { CurrencyCode } from '@/lib/constants';
+import type { User } from '@supabase/supabase-js';
 
 interface BalancesClientProps {
-  trips: {
-    id: string;
-    name: string;
-    currency: string;
-    members: { user_id: string; profile?: { full_name?: string } }[];
-    userBalance: number;
-    kind: 'owed' | 'owe' | 'settled';
-  }[];
-  globalOwed: number;
-  globalOwes: number;
-  currency: string;
+  user: User;
+  defaultCurrency: CurrencyCode;
+  rates: Record<CurrencyCode, number>;
 }
 
-const currencySymbols: Record<string, string> = {
-  USD: '$', EUR: '€', GBP: '£', CRC: '₡', MXN: '$', COP: '$'
-};
-
-export function BalancesClient({ trips, globalOwed, globalOwes, currency }: BalancesClientProps) {
+export function BalancesClient({ user, defaultCurrency, rates }: BalancesClientProps) {
   const t = useT();
-  const symbol = currencySymbols[currency] || '$';
+  const { data, isLoading, error } = useTripBalances(user.id);
+  const symbol = getCurrencySymbol(defaultCurrency);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)]">
+        <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
+          <div className="h-9 w-48 shimmer rounded-md mb-1" />
+          <div className="h-4 w-64 shimmer rounded-md mb-8" />
+          <div className="flex gap-4 items-stretch mb-8">
+            <div className="flex-1 h-24 shimmer rounded-[22px]" />
+            <div className="flex-1 h-24 shimmer rounded-[22px]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)]">
+        <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
+          <p className="text-[var(--destructive)] font-semibold">{t('common.error') || 'Error loading balances'}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const trips = (data ?? []).filter((trip) => !trip.is_archived);
+  const globalOwed = sumConverted(
+    trips
+      .filter((trip) => trip.userBalance > 0)
+      .map((trip) => ({ amount: trip.userBalance, currency: trip.currency })),
+    defaultCurrency,
+    rates
+  );
+  const globalOwes = sumConverted(
+    trips
+      .filter((trip) => trip.userBalance < 0)
+      .map((trip) => ({ amount: -trip.userBalance, currency: trip.currency })),
+    defaultCurrency,
+    rates
+  );
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -77,24 +111,35 @@ export function BalancesClient({ trips, globalOwed, globalOwes, currency }: Bala
           ) : (
             <Card className="rounded-[20px] shadow-[0_2px_10px_rgba(30,43,40,0.05),0_1px_3px_rgba(30,43,40,0.04)] overflow-hidden">
               {trips.map((trip, i) => (
-                <Link key={trip.id} href={`/trips/${trip.id}`}>
+                <div key={trip.id}>
                   <div
-                    className={`flex items-center gap-3 px-5 py-4 hover:bg-[var(--bg)] transition-all cursor-pointer ${
+                    className={`flex items-center gap-3 px-5 py-4 ${
                       i < trips.length - 1 ? 'border-b border-[var(--border-soft)]' : ''
                     }`}
                   >
-                    <div
-                      className="w-11 h-11 rounded-[13px] bg-[var(--primary-soft)] flex items-center justify-center text-[22px] flex-shrink-0"
-                    >
-                      {trip.name[0]?.toUpperCase() || '?'}
-                    </div>
-                    <div className="flex-1 min-w-0 text-left">
-                      <p className="text-[15.5px] font-bold text-[var(--foreground)]">{trip.name}</p>
-                      <p className="text-[12.5px] font-bold text-[var(--muted)]">{trip.members.length} {t('balances.persons')}</p>
-                    </div>
-                    <BalanceTag kind={trip.kind} amount={trip.userBalance} symbol={currencySymbols[trip.currency] || '$'} />
+                    <Link href={`/trips/${trip.id}`} className="flex items-center gap-3 flex-1 min-w-0 hover:opacity-80 transition-opacity">
+                      <div
+                        className="w-11 h-11 rounded-[13px] bg-[var(--primary-soft)] flex items-center justify-center text-[22px] flex-shrink-0"
+                      >
+                        {trip.name[0]?.toUpperCase() || '?'}
+                      </div>
+                      <div className="flex-1 min-w-0 text-left">
+                        <p className="text-[15.5px] font-bold text-[var(--foreground)]">{trip.name}</p>
+                        <p className="text-[12.5px] font-bold text-[var(--muted)]">{trip.members.length} {t('balances.persons')}</p>
+                      </div>
+                    </Link>
+                    <BalanceTag kind={trip.kind} amount={trip.userBalance} symbol={getCurrencySymbol(trip.currency)} />
+                    {trip.kind !== 'settled' && (
+                      <Link
+                        href={`/trips/${trip.id}/settle`}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--primary)] text-white text-[12px] font-semibold shadow-[0_4px_10px_rgba(31,201,160,0.3)] hover:shadow-[0_6px_14px_rgba(31,201,160,0.4)] hover:-translate-y-0.5 transition-all duration-300 whitespace-nowrap"
+                        style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
+                      >
+                        {t('trip.balances.settleUp')} →
+                      </Link>
+                    )}
                   </div>
-                </Link>
+                </div>
               ))}
             </Card>
           )}

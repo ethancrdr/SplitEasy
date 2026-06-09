@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -12,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar } from '@/components/ui/wireframe';
 import { Copy, Link2, Check, Download } from 'lucide-react';
 import { RemoveMemberDialog } from './RemoveMemberDialog';
+import { updateTrip, deleteTrip } from './actions';
 import type { TripMember } from '@/types';
 import { useT } from '@/lib/i18n/I18nProvider';
 
@@ -42,18 +42,9 @@ export function TripSettingsClient({ trip, members, currentUserId }: TripSetting
     const description = formData.get('description') as string;
     const currency = formData.get('currency') as string;
 
-    const supabase = createClient();
-    const { error } = await supabase
-      .from('trips')
-      .update({
-        name,
-        description: description || null,
-        currency,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', trip.id);
+    const result = await updateTrip(trip.id, { name, description: description || null, currency });
 
-    if (error) {
+    if (result.error) {
       toast.error('Error al actualizar viaje');
     } else {
       toast.success('Viaje actualizado');
@@ -68,17 +59,8 @@ export function TripSettingsClient({ trip, members, currentUserId }: TripSetting
 
     setDeletingTrip(true);
     try {
-      const supabase = createClient();
-
-      const { error } = await supabase
-        .from('trips')
-        .delete()
-        .eq('id', trip.id);
-
-      if (error) throw error;
-
-      toast.success('Viaje eliminado');
-      window.location.href = '/dashboard';
+      const result = await deleteTrip(trip.id);
+      if (result.error) throw new Error(result.error);
     } catch (error) {
       toast.error('Error al eliminar viaje');
       setDeletingTrip(false);

@@ -81,6 +81,28 @@ export function convertCurrency(
   return Math.round(result * 100) / 100;
 }
 
+/**
+ * Narrow an arbitrary stored value to a supported currency code.
+ */
+export function toCurrencyCode(value: string | null | undefined): CurrencyCode {
+  return CURRENCIES.some((c) => c.code === value) ? (value as CurrencyCode) : 'MXN';
+}
+
+/**
+ * Sum amounts in mixed currencies, converting each to the target currency.
+ */
+export function sumConverted(
+  items: { amount: number; currency: CurrencyCode }[],
+  target: CurrencyCode,
+  rates: Record<CurrencyCode, number>
+): number {
+  const total = items.reduce(
+    (sum, item) => sum + convertCurrency(item.amount, item.currency, target, rates),
+    0
+  );
+  return Math.round(total * 100) / 100;
+}
+
 // Currencies shown without a minor unit (no cents in everyday use).
 const ZERO_DECIMAL_CURRENCIES = new Set<CurrencyCode>(['CRC', 'COP']);
 
