@@ -3,58 +3,43 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
 import {
-  Plus,
   MagnifyingGlass,
   X,
   ArrowsLeftRight,
   CaretRight,
   Receipt,
   Users,
-  Wallet,
   Sparkle,
   ArrowUpRight,
   DotsThree,
 } from '@phosphor-icons/react/dist/ssr';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { CURRENCIES } from '@/lib/constants';
 import { BouncyNumber } from '@/components/ui/bouncy-number';
 import { MagneticButton } from '@/components/ui/magnetic-button';
 import { Bezel, Reveal, Stagger, Eyebrow } from '@/components/ui/primitives';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useTripBalances } from '@/lib/hooks/use-trip-balances';
+import { formatMoney, getCurrencySymbol, sumConverted } from '@/lib/currency';
+import type { CurrencyCode } from '@/lib/constants';
 import type { User } from '@supabase/supabase-js';
-import type { TripWithMembers } from '@/types';
-
-const EMOJIS = ['🏝️', '🗼', '⛰️', '🏖️', '🎿', '🚐', '🎪', '🏕️', '🌴', '✈️', '🎭', '🏔️'];
+import type { TripWithBalances } from '@/types';
 
 const AVATAR_PALETTE = ['#1FC9A0', '#FF7A6B', '#9B8CFF', '#F5B73C', '#56B6E6', '#F47FB0'];
 
 interface DashboardClientProps {
   user: User;
-  initialTrips: TripWithMembers[];
+  defaultCurrency: CurrencyCode;
+  rates: Record<CurrencyCode, number>;
 }
 
 type StatusFilter = 'active' | 'archived';
 
-export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
+export function DashboardClient({ user, defaultCurrency, rates }: DashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useT();
-  const [trips] = React.useState(initialTrips);
-  const userName = user.user_metadata?.full_name?.split(' ')[0] || 'there';
-  const [createOpen, setCreateOpen] = React.useState(false);
-  const [creating, setCreating] = React.useState(false);
-  const [newTrip, setNewTrip] = React.useState({ name: '', emoji: '🏝️', currency: 'MXN' });
+  const { data: trips, isLoading, error } = useTripBalances(user.id);
+  const userName = user.user_metadata?.full_name?.split(' ')[0];
   const [query, setQuery] = React.useState(searchParams.get('q') ?? '');
   const [status, setStatus] = React.useState<StatusFilter>(
     (searchParams.get('status') as StatusFilter) ?? 'active'
@@ -80,60 +65,38 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const tripsSafe = React.useMemo(() => trips ?? [], [trips]);
+
   const visibleTrips = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return trips.filter((t) => {
-      if (status === 'active' && t.is_archived) return false;
-      if (status === 'archived' && !t.is_archived) return false;
+    return tripsSafe.filter((trip) => {
+      if (status === 'active' && trip.is_archived) return false;
+      if (status === 'archived' && !trip.is_archived) return false;
       if (!q) return true;
       return (
-        t.name.toLowerCase().includes(q) ||
-        (t.description || '').toLowerCase().includes(q)
+        trip.name.toLowerCase().includes(q) ||
+        (trip.description || '').toLowerCase().includes(q)
       );
     });
-  }, [trips, query, status]);
+  }, [tripsSafe, query, status]);
 
   const totals = React.useMemo(() => {
-    const active = trips.filter((t) => !t.is_archived);
-    const owed = active.length * 1.7; // placeholder aggregate
-    const owes = active.length * 0.6;
-    return { owed, owes, count: active.length };
-  }, [trips]);
-
-  const handleCreateTrip = async () => {
-    if (!newTrip.name.trim()) {
-      toast.error(t('dashboard.noTrips'));
-      return;
-    }
-    setCreating(true);
-    try {
-      const response = await fetch('/api/trips/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newTrip.name.trim(),
-          currency: newTrip.currency,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        toast.error(result.error || t('toast.error'));
-        return;
-      }
-
-      toast.success(t('toast.tripCreated'));
-      setCreateOpen(false);
-      router.push(`/trips/${result.trip.id}`);
-      router.refresh();
-    } catch (err) {
-      console.error('Create trip error:', err);
-      toast.error(t('toast.error'));
-    } finally {
-      setCreating(false);
-    }
-  };
+    const active = tripsSafe.filter((trip) => !trip.is_archived);
+    const spent = sumConverted(
+      active.map((trip) => ({ amount: trip.userSpent, currency: trip.currency })),
+      defaultCurrency,
+      rates
+    );
+    const owes = sumConverted(
+      active
+        .filter((trip) => trip.userBalance < 0)
+        .map((trip) => ({ amount: -trip.userBalance, currency: trip.currency })),
+      defaultCurrency,
+      rates
+    );
+    const settledCount = active.filter((trip) => trip.kind === 'settled').length;
+    return { spent, owes, settledCount, count: active.length };
+  }, [tripsSafe, defaultCurrency, rates]);
 
   return (
     <div className="relative min-h-screen bg-[var(--bg)]">
@@ -144,23 +107,27 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
             <div>
               <Eyebrow className="mb-4">{t('dashboard.eyebrow')}</Eyebrow>
               <h1 className="font-display text-[40px] sm:text-[52px] md:text-[64px] leading-[1.0] tracking-[-0.035em] font-semibold text-[var(--foreground)] text-balance">
-                {t('dashboard.greeting')}, <span className="font-editorial text-[var(--primary)]">{userName}.</span>
+                {userName ? (
+                  <>{t('dashboard.greeting')}, <span className="font-editorial text-[var(--primary)]">{userName}.</span></>
+                ) : (
+                  <>{t('dashboard.greeting')}.</>
+                )}
               </h1>
             </div>
             <MagneticButton
-              onClick={() => setCreateOpen(true)}
+              onClick={() => router.push('/trips/new')}
               variant="primary"
               size="lg"
               icon="arrow-up-right"
             >
-              New trip
+              {t('nav.newTrip')}
             </MagneticButton>
           </div>
         </Reveal>
 
         {/* Bento stats */}
         <Stagger className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 mb-10 md:mb-14" step={100}>
-          {/* Hero stat — owed */}
+          {/* Hero stat */}
           <Bezel
             className="md:col-span-7"
             radius="lg"
@@ -176,21 +143,21 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
             </div>
             <div>
               <p className="text-[12px] font-semibold tracking-[0.18em] uppercase text-[var(--muted)]">
-                t('dashboard.stats.totalSpent')
+                {t('dashboard.stats.totalSpent')}
               </p>
               <p className="mt-3 font-display text-[64px] sm:text-[80px] md:text-[96px] leading-[0.95] tracking-[-0.04em] font-semibold text-[var(--foreground)]">
-                +<BouncyNumber value={Math.round(totals.owed * 100)} format={(n) => Math.round(n / 100).toLocaleString()} className="text-[var(--foreground)]" />
-                <span className="text-[28px] sm:text-[32px] md:text-[40px] text-[var(--muted)] ml-2 font-medium">MXN</span>
+                <BouncyNumber value={Math.round(totals.spent * 100)} format={(n) => Math.round(n / 100).toLocaleString()} className="text-[var(--foreground)]" />
+                <span className="text-[28px] sm:text-[32px] md:text-[40px] text-[var(--muted)] ml-2 font-medium">{defaultCurrency}</span>
               </p>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[var(--border)]/60 text-[12.5px] font-semibold text-[var(--foreground)]">
                 <Receipt size={12} weight="bold" className="text-[var(--primary)]" />
-                {totals.count} active trips
+                {totals.count} {t('dashboard.stats.activeTrips')}
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[var(--border)]/60 text-[12.5px] font-semibold text-[var(--foreground)]">
                 <Users size={12} weight="bold" className="text-[var(--primary)]" />
-                {Math.round(totals.owed * 1.4)} t('dashboard.stats.settled')
+                {totals.settledCount} {t('dashboard.stats.settled')}
               </span>
             </div>
           </Bezel>
@@ -203,19 +170,19 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
           >
             <Eyebrow dot={false}>{t('trip.balances.youOwe')}</Eyebrow>
             <p className="font-display text-[44px] md:text-[56px] leading-[0.95] tracking-[-0.035em] font-semibold text-[var(--foreground)]">
-              $<BouncyNumber value={Math.round(totals.owes * 100)} format={(n) => Math.round(n / 100).toLocaleString()} />
+              {getCurrencySymbol(defaultCurrency)}<BouncyNumber value={Math.round(totals.owes * 100)} format={(n) => Math.round(n / 100).toLocaleString()} />
             </p>
             <p className="text-[13.5px] text-[var(--muted)] leading-relaxed -mt-3">
-              Across all active trips
+              {t('dashboard.acrossGroups')}
             </p>
             <div className="mt-auto pt-4 flex items-center justify-between border-t border-[var(--border)]/60">
               <span className="text-[12.5px] font-semibold text-[var(--muted)]">{t('trip.balances.settleUp')}</span>
               <Link
                 href="/balances"
-                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--foreground)] hover:text-[var(--primary)] transition-colors duration-300"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-white text-[12px] font-semibold shadow-[0_4px_10px_rgba(31,201,160,0.3)] hover:shadow-[0_6px_14px_rgba(31,201,160,0.4)] hover:-translate-y-0.5 transition-all duration-300"
+                style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
               >
-                View all
-                <CaretRight size={12} weight="bold" />
+                {t('trip.balances.settleUp')} →
               </Link>
             </div>
           </Bezel>
@@ -225,34 +192,56 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
         <Reveal className="mb-5">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <h2 className="font-display text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] text-[var(--foreground)]">
-              {status === 'archived' ? t('dashboard.filterArchived') : 'Active trips'}
+              {status === 'archived' ? t('dashboard.filterArchived') : t('dashboard.stats.activeTrips')}
             </h2>
             <span className="text-[12.5px] font-semibold text-[var(--muted)]">
-              {visibleTrips.length} {visibleTrips.length === 1 ? 'trip' : 'trips'}
+              {visibleTrips.length} {t('dashboard.groups')}
             </span>
           </div>
         </Reveal>
 
-        {trips.length === 0 ? (
+        {isLoading ? (
+          <Reveal>
+            <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
+              <div className="mx-auto w-16 h-16 rounded-full shimmer mb-5" />
+              <div className="h-7 w-48 shimmer rounded-md mx-auto" />
+              <div className="mt-2 h-4 w-64 shimmer rounded-md mx-auto" />
+            </Bezel>
+          </Reveal>
+        ) : error ? (
+          <Reveal>
+            <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
+              <p className="text-[15px] font-semibold text-[var(--destructive)]">
+                {t('common.error') || 'Error loading groups'}
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg)] hover:bg-[var(--bg-elevated)] text-[var(--foreground)] text-[13px] font-semibold transition-colors duration-300"
+              >
+                {t('common.retry') || 'Retry'}
+              </button>
+            </Bezel>
+          </Reveal>
+        ) : tripsSafe.length === 0 ? (
           <Reveal>
             <Bezel radius="xl" shellPadding={1.5} innerClassName="p-14 text-center">
               <div className="mx-auto w-16 h-16 rounded-full bg-[#1FC9A0]/10 flex items-center justify-center mb-5">
                 <ArrowsLeftRight size={28} weight="light" className="text-[var(--primary)]" />
               </div>
               <h3 className="font-display text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">
-                No trips yet
+                {t('dashboard.noTrips')}
               </h3>
               <p className="mt-2 text-[14.5px] text-[var(--muted)] max-w-[360px] mx-auto leading-relaxed">
-                Create your first trip and start splitting expenses with your group.
+                {t('dashboard.noTripsBody')}
               </p>
               <div className="mt-6 inline-flex">
                 <MagneticButton
-                  onClick={() => setCreateOpen(true)}
+                  onClick={() => router.push('/trips/new')}
                   variant="primary"
                   size="md"
                   icon="arrow-up-right"
                 >
-                  Create first trip
+                  {t('dashboard.createTrip')}
                 </MagneticButton>
               </div>
             </Bezel>
@@ -276,13 +265,13 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t('dashboard.searchPlaceholder')}
                     className="flex-1 bg-transparent border-0 outline-none px-3 text-[14px] font-medium text-[var(--foreground)] placeholder:text-[var(--muted-soft)]"
-                    aria-label="Search trips"
+                    aria-label={t('dashboard.searchPlaceholder')}
                   />
                   {query ? (
                     <button
                       onClick={() => setQuery('')}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:bg-[var(--bg)] transition-colors duration-300"
-                      aria-label="Clear"
+                      aria-label={t('common.close')}
                     >
                       <X size={12} weight="bold" />
                     </button>
@@ -298,10 +287,10 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
             {visibleTrips.length === 0 ? (
               <Bezel radius="lg" shellPadding={1.5} innerClassName="p-10 text-center">
                 <p className="text-[15px] font-semibold text-[var(--foreground)]">
-                  No results for <span className="font-editorial">&ldquo;{query}&rdquo;</span>
+                  {t('dashboard.noResultsFor')} <span className="font-editorial">&ldquo;{query}&rdquo;</span>
                 </p>
                 <p className="mt-1.5 text-[13px] text-[var(--muted)]">
-                  Try a different name or clear the search.
+                  {t('dashboard.noResultsHint')}
                 </p>
                 <button
                   onClick={() => {
@@ -311,7 +300,7 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
                   className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg)] hover:bg-[var(--bg-elevated)] text-[var(--foreground)] text-[13px] font-semibold transition-colors duration-300"
                 >
                   <X size={12} weight="bold" />
-                  Clear search
+                  {t('dashboard.clearSearch')}
                 </button>
               </Bezel>
             ) : (
@@ -327,20 +316,11 @@ export function DashboardClient({ user, initialTrips }: DashboardClientProps) {
           </>
         )}
       </div>
-
-      <CreateTripDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        newTrip={newTrip}
-        setNewTrip={setNewTrip}
-        onCreate={handleCreateTrip}
-        creating={creating}
-      />
     </div>
   );
 }
 
-function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
+function TripCard({ trip, index }: { trip: TripWithBalances; index: number }) {
   const t = useT();
   const isWide = index === 0;
   return (
@@ -357,7 +337,7 @@ function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--muted)]">
-              {trip.currency} · {trip.member_count || 0} members
+              {trip.currency} · {trip.member_count || 0} {t('trip.card.members')}
             </p>
             <h3 className="mt-2 font-display text-[26px] md:text-[30px] leading-[1.1] tracking-[-0.025em] font-semibold text-[var(--foreground)] text-balance">
               {trip.name}
@@ -368,7 +348,7 @@ function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
           </div>
           <button
             className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--muted)] hover:bg-[var(--bg)] transition-colors duration-300"
-            aria-label="More"
+            aria-label={t('nav.settings')}
           >
             <DotsThree size={20} weight="bold" />
           </button>
@@ -392,7 +372,7 @@ function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
             )}
           </div>
           <div className="flex items-center gap-1.5 text-[var(--muted)]">
-            <span className="text-[12px] font-semibold">Open</span>
+            <span className="text-[12px] font-semibold">{t('trip.card.open')}</span>
             <ArrowUpRight size={14} weight="bold" />
           </div>
         </div>
@@ -400,135 +380,20 @@ function TripCard({ trip, index }: { trip: TripWithMembers; index: number }) {
         <div className="mt-auto pt-6 flex items-end justify-between">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)]">
-              Spent so far
+              {t('trip.card.spentSoFar')}
             </p>
             <p className="mt-1 font-display text-[28px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">
-              ${trip.expense_count ? trip.expense_count * 184 : 0}
+              {formatMoney(trip.totalSpent, trip.currency)}
             </p>
           </div>
           <div className="h-1.5 w-24 rounded-full bg-[var(--bg)] overflow-hidden">
             <div
               className="h-full rounded-full bg-[#1FC9A0]"
-              style={{ width: `${Math.min(100, (trip.expense_count || 0) * 12)}%` }}
+              style={{ width: `${trip.totalSpent > 0 ? Math.min(100, (trip.userSpent / trip.totalSpent) * 100) : 0}%` }}
             />
           </div>
         </div>
       </Bezel>
     </Link>
-  );
-}
-
-function CreateTripDialog({
-  open,
-  onOpenChange,
-  newTrip,
-  setNewTrip,
-  onCreate,
-  creating,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  newTrip: { name: string; emoji: string; currency: string };
-  setNewTrip: (trip: { name: string; emoji: string; currency: string }) => void;
-  onCreate: () => void;
-  creating: boolean;
-}) {
-  const t = useT();
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-[32px] p-0 overflow-hidden border-0 shadow-deep">
-        <DialogHeader className="px-7 pt-7 pb-4">
-          <DialogTitle className="font-display text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">
-            New trip
-          </DialogTitle>
-          <DialogDescription className="text-[13.5px] text-[var(--muted)]">
-            Set it up in a few seconds.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="px-7 py-2">
-          <div className="flex justify-center mb-5">
-            <div
-              className="w-[88px] h-[88px] rounded-[28px] bg-[#1FC9A0]/[0.08] border border-[#1FC9A0]/15 flex items-center justify-center text-[44px] drift"
-            >
-              {newTrip.emoji}
-            </div>
-          </div>
-
-          <div className="flex gap-2 justify-center flex-wrap mb-6">
-            {EMOJIS.map((e) => (
-              <button
-                key={e}
-                onClick={() => setNewTrip({ ...newTrip, emoji: e })}
-                className={`w-11 h-11 rounded-[14px] border transition-all duration-300 cursor-pointer text-[22px] flex items-center justify-center ${
-                  e === newTrip.emoji
-                    ? 'bg-[#1FC9A0] border-transparent text-white shadow-[0_4px_12px_rgba(31,201,160,0.35)]'
-                    : 'bg-white border-[var(--border)] hover:border-[#D8D8D2]'
-                }`}
-                style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-5">
-            <div>
-              <Label className="text-[11.5px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)] mb-2 block">
-                Trip name
-              </Label>
-              <Input
-                value={newTrip.name}
-                onChange={(e) => setNewTrip({ ...newTrip, name: e.target.value })}
-                placeholder="Tulum Crew"
-                className="bg-[var(--bg)] border-0 rounded-[14px] py-3.5 px-4 text-[15px] font-semibold text-[var(--foreground)] placeholder:text-[var(--muted-soft)] focus-visible:ring-2 focus-visible:ring-[#1FC9A0] focus-visible:ring-offset-0"
-              />
-            </div>
-
-            <div>
-              <Label className="text-[11.5px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)] mb-2 block">
-                Currency
-              </Label>
-              <div className="grid grid-cols-3 gap-2">
-                {CURRENCIES.map((c) => (
-                  <button
-                    key={c.code}
-                    onClick={() => setNewTrip({ ...newTrip, currency: c.code })}
-                    className={`py-3 px-3 rounded-[14px] text-[13.5px] font-semibold transition-all duration-300 ${
-                      c.code === newTrip.currency
-                        ? 'bg-[var(--foreground)] text-white'
-                        : 'bg-[var(--bg)] text-[var(--foreground-soft)] hover:bg-[#EAEAE3]'
-                    }`}
-                    style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
-                  >
-                    {c.symbol} {c.code}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="px-7 py-5 mt-2 border-t border-[var(--border)]/60">
-          <div className="w-full flex items-center justify-end gap-2">
-            <button
-              onClick={() => onOpenChange(false)}
-              className="px-5 py-2.5 rounded-full text-[13.5px] font-semibold text-[var(--foreground-soft)] hover:bg-[var(--bg)] transition-colors duration-300"
-            >
-              Cancel
-            </button>
-            <MagneticButton
-              onClick={onCreate}
-              variant="primary"
-              size="md"
-              icon="arrow-up-right"
-              disabled={creating}
-            >
-              {creating ? 'Creating…' : t('dashboard.createTrip')}
-            </MagneticButton>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

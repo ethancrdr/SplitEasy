@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
+import { deleteExpense } from './expense-actions';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import type { Expense } from '@/types';
@@ -35,16 +35,12 @@ export function DeleteExpenseDialog({
 
     setLoading(true);
     try {
-      const supabase = createClient();
+      const result = await deleteExpense(expense.id, tripId);
 
-      await supabase.from('expense_splits').delete().eq('expense_id', expense.id);
-
-      const { error } = await supabase
-        .from('expenses')
-        .delete()
-        .eq('id', expense.id);
-
-      if (error) throw error;
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
 
       toast.success('Gasto eliminado');
       onOpenChange(false);

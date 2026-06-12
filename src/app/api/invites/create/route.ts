@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
+import { sendEmail, renderInviteEmail } from '@/lib/email';
 
 export async function POST(request: Request) {
   try {
@@ -11,11 +12,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { tripId } = await request.json();
+    const body = await request.json();
+    const tripId = body.tripId;
+    const recipientEmail = typeof body.email === 'string' && body.email.trim() ? body.email.trim() : null;
 
     const { data: trip, error: tripError } = await supabase
       .from('trips')
-      .select('id, owner_id')
+      .select('id, name, owner_id')
       .eq('id', tripId)
       .single();
 
@@ -43,14 +46,33 @@ export async function POST(request: Request) {
 
     if (inviteError) {
       console.error('Error creating invite:', inviteError);
-      return NextResponse.json({ error: 'Failed to create invite' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'Failed to create invite', detail: process.env.NODE_ENV === 'development' ? inviteError.message : undefined },
+        { status: 500 }
+      );
     }
 
     const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/invite/${token}`;
 
+    // Optionally email the invite link (no-op if Resend isn't configured).
+    if (recipientEmail) {
+      const { data: inviter } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', user.id)
+        .maybeSingle();
+      const { subject, html } = renderInviteEmail({
+        inviterName: inviter?.full_name || undefined,
+        groupName: trip.name,
+        inviteUrl,
+      });
+      await sendEmail({ to: recipientEmail, subject, html });
+    }
+
     return NextResponse.json({
       invite,
       inviteUrl,
+      url: inviteUrl, // backwards-compatible field consumed by the client
     });
 
   } catch (error) {

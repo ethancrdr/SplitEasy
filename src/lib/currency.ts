@@ -82,16 +82,46 @@ export function convertCurrency(
 }
 
 /**
- * Format amount with currency symbol
+ * Narrow an arbitrary stored value to a supported currency code.
+ */
+export function toCurrencyCode(value: string | null | undefined): CurrencyCode {
+  return CURRENCIES.some((c) => c.code === value) ? (value as CurrencyCode) : 'MXN';
+}
+
+/**
+ * Sum amounts in mixed currencies, converting each to the target currency.
+ */
+export function sumConverted(
+  items: { amount: number; currency: CurrencyCode }[],
+  target: CurrencyCode,
+  rates: Record<CurrencyCode, number>
+): number {
+  const total = items.reduce(
+    (sum, item) => sum + convertCurrency(item.amount, item.currency, target, rates),
+    0
+  );
+  return Math.round(total * 100) / 100;
+}
+
+// Currencies shown without a minor unit (no cents in everyday use).
+const ZERO_DECIMAL_CURRENCIES = new Set<CurrencyCode>(['CRC', 'COP']);
+
+/**
+ * Format amount with currency symbol, correct decimal places and thousands
+ * separators (e.g. "$1,234.50", "₡525").
  */
 export function formatMoney(
   amount: number,
   currency: CurrencyCode
 ): string {
-  const currencyInfo = CURRENCIES.find(c => c.code === currency);
-  const symbol = currencyInfo?.symbol || '$';
+  const symbol = getCurrencySymbol(currency);
+  const decimals = ZERO_DECIMAL_CURRENCIES.has(currency) ? 0 : 2;
+  const formatted = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount);
 
-  return `${symbol}${amount.toFixed(2)}`;
+  return `${symbol}${formatted}`;
 }
 
 /**

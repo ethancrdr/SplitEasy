@@ -2,7 +2,7 @@ import { ExpenseRowSkeleton } from '@/components/ui/skeleton';
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#F6F8F7]">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
         <div className="flex items-center gap-4 flex-wrap">
           <div className="w-11 h-11 shimmer rounded-[13px]" />

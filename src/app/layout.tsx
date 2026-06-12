@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/lib/theme/ThemeProvider';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
+import { PwaRegister } from '@/components/pwa-register';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://spliteasy.app'),
   title: {
     default: 'SplitEasy — Split expenses without the awkwardness',
     template: '%s | SplitEasy',
@@ -65,6 +67,7 @@ export default function RootLayout({
       <body className="min-h-[100dvh] bg-[var(--bg)] text-[var(--foreground)] antialiased transition-colors duration-300">
         <ThemeProvider>
           <I18nProvider>
+            <PwaRegister />
             {children}
             <Toaster
               position="bottom-right"

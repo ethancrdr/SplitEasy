@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowUpRight,
   CheckCircle,
+  ShieldCheck,
   Sparkle,
   Receipt,
   Users,
@@ -179,10 +180,10 @@ export default function HomePage() {
                 large
               />
               <BentoFeature
-                icon={<Receipt size={18} weight="light" />}
-                tag={t('landing.features.inviteOnly.title')}
-                title={t('landing.features.multiCurrency.title')}
-                body={t('landing.features.multiCurrency.body')}
+                icon={<ShieldCheck size={18} weight="light" />}
+                tag={t('landing.features.private.title')}
+                title={t('landing.features.private.title')}
+                body={t('landing.features.private.body')}
               />
               <BentoFeature
                 icon={<Users size={18} weight="light" />}
@@ -701,33 +702,39 @@ function BentoFeature({
 }
 
 function SettleVisual() {
-  const t = useT();
   return (
     <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 flex items-center gap-4">
-      <div className="flex flex-col items-end">
+      <div className="flex flex-col items-end gap-0.5">
         <span className="text-[10.5px] text-[var(--muted)] font-semibold uppercase tracking-wider">Before</span>
-        <span className="font-display text-[22px] font-semibold text-[var(--foreground)] tabular-nums">5</span>
+        <span className="font-display text-[22px] font-semibold text-[var(--foreground)] tabular-nums leading-none">6</span>
+        <span className="text-[10px] text-[var(--muted-soft)] font-medium">debts</span>
       </div>
       <div className="flex-1 relative h-px bg-[var(--border)]">
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--primary)] shadow-[0_0_0_4px_rgba(31,201,160,0.18)]" />
       </div>
-      <div className="flex flex-col items-start">
+      <div className="flex flex-col items-start gap-0.5">
         <span className="text-[10.5px] text-[var(--primary)] font-semibold uppercase tracking-wider">After</span>
-        <span className="font-display text-[22px] font-semibold text-[var(--primary)] tabular-nums">1</span>
+        <span className="font-display text-[22px] font-semibold text-[var(--primary)] tabular-nums leading-none">1</span>
+        <span className="text-[10px] text-[var(--primary)] font-medium opacity-70">transfer</span>
       </div>
     </div>
   );
 }
 
 function InviteVisual() {
-  const t = useT();
   return (
     <div className="flex items-center gap-3 px-4 py-3 rounded-full bg-[var(--surface)] border border-[var(--border)] max-w-full">
       <span className="text-[12.5px] text-[var(--muted)] font-medium truncate flex-1">spliteasy.app/invite/8f3a…</span>
-      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-[11.5px] font-semibold">
-        {t('trip.members.copied')}
-        <CheckCircle size={12} weight="fill" />
-      </span>
+      <div className="flex -space-x-1.5 flex-shrink-0">
+        {['A', 'J', 'M'].map((initial) => (
+          <div
+            key={initial}
+            className="w-6 h-6 rounded-full bg-[var(--primary)] flex items-center justify-center text-[9px] font-bold text-white ring-2 ring-[var(--surface)]"
+          >
+            {initial}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

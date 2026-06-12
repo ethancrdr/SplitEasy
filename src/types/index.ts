@@ -1,4 +1,4 @@
-import type { CurrencyCode, Category, Role, SplitMode } from '@/lib/constants';
+import type { CurrencyCode, Category, Role, SplitMode, GroupType } from '@/lib/constants';
 
 // Profile
 export interface Profile {
@@ -15,6 +15,7 @@ export interface Trip {
   name: string;
   description: string | null;
   currency: CurrencyCode;
+  group_type: GroupType;
   cover_url: string | null;
   owner_id: string;
   is_archived: boolean;
@@ -35,6 +36,14 @@ export interface TripWithMembers extends Trip {
   members: TripMember[];
   member_count: number;
   expense_count?: number;
+}
+
+export interface TripWithBalances extends TripWithMembers {
+  expense_count: number;
+  totalSpent: number;
+  userSpent: number;
+  userBalance: number;
+  kind: 'owed' | 'owe' | 'settled';
 }
 
 // Expense

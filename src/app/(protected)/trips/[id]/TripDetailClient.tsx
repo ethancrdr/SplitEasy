@@ -4,17 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  Card,
-  Avatar,
-  BalanceTag,
-  MintButton,
-  IconButton,
-  EmptyState,
-  getCategoryInfo,
-  fmt,
-  SegmentedControl,
-} from '@/components/ui/wireframe';
+import { Avatar, getCategoryInfo, fmt } from '@/components/ui/wireframe';
 import {
   Dialog,
   DialogContent,
@@ -23,14 +13,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { CATEGORIES, CATEGORY_LABELS, CURRENCIES } from '@/lib/constants';
 import { AddExpenseDialog } from './AddExpenseDialog';
 import { DeleteExpenseDialog } from './DeleteExpenseDialog';
-import { Bezel, Reveal, Stagger, Eyebrow } from '@/components/ui/primitives';
+import { Bezel, Reveal } from '@/components/ui/primitives';
 import { MagneticButton } from '@/components/ui/magnetic-button';
-import { BouncyNumber } from '@/components/ui/bouncy-number';
+import { recordSettlement } from './settle/actions';
 import {
   ArrowLeft,
   Plus,
@@ -83,6 +70,7 @@ export function TripDetailClient({
   const [settleData, setSettleData] = React.useState<{ from: string; to: string; amount: number; fromName: string; toName: string } | null>(null);
 
   const symbol = currencySymbols[trip.currency] || '$';
+  const isSolo = members.length < 2;
 
   const simplifiedSettlements = React.useMemo(() => {
     return simplifyDebts(balances, members);
@@ -102,6 +90,7 @@ export function TripDetailClient({
             <Link
               href="/dashboard"
               className="w-11 h-11 rounded-full bg-white border border-[var(--border)]/60 flex items-center justify-center hover:bg-[var(--bg-elevated)] transition-colors duration-300 max-md:hidden"
+              aria-label={t('common.back')}
             >
               <ArrowLeft size={16} weight="regular" className="text-[var(--foreground)]" />
             </Link>
@@ -112,7 +101,7 @@ export function TripDetailClient({
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--muted)]">
-                {trip.currency} · {members.length} {members.length === 1 ? 'person' : 'people'}
+                {trip.currency} · {members.length} {members.length === 1 ? t('trip.members.person') : t('trip.members.people')}
               </p>
               <h1 className="mt-1.5 font-display text-[32px] md:text-[44px] leading-[1.05] tracking-[-0.035em] font-semibold text-[var(--foreground)] text-balance">
                 {trip.name}
@@ -122,7 +111,7 @@ export function TripDetailClient({
               <Link
                 href={`/trips/${trip.id}/settings`}
                 className="w-11 h-11 md:w-12 md:h-12 rounded-full bg-white border border-[var(--border)]/60 flex items-center justify-center hover:bg-[var(--bg-elevated)] transition-colors duration-300"
-                aria-label="Settings"
+                aria-label={t('nav.settings')}
               >
                 <DotsThree size={18} weight="bold" className="text-[var(--foreground)]" />
               </Link>
@@ -132,7 +121,7 @@ export function TripDetailClient({
                 size="md"
                 icon="arrow-up-right"
               >
-                Add expense
+                {t('trip.expense.add')}
               </MagneticButton>
             </div>
           </div>
@@ -144,8 +133,8 @@ export function TripDetailClient({
             <Reveal delay={80}>
               <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[var(--border)]/60 shadow-float mb-6">
                 {[
-                  { id: 'exp', label: 'Expenses', icon: Receipt },
-                  { id: 'bal', label: 'Balances', icon: ArrowsLeftRight },
+                  { id: 'exp', label: t('trip.tabs.expenses'), icon: Receipt },
+                  { id: 'bal', label: t('trip.tabs.balances'), icon: ArrowsLeftRight },
                 ].map((tab) => {
                   const isActive = activeTab === tab.id;
                   const Icon = tab.icon;
@@ -177,28 +166,80 @@ export function TripDetailClient({
 
             <div className="mt-2">
               {activeTab === 'exp' && (
-                expenses.length > 0 ? (
-                  <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
-                    {expenses.map((expense, i) => (
-                      <div key={expense.id} className={i < expenses.length - 1 ? 'border-b border-[var(--border)]/60' : ''}>
-                        <ExpenseRow expense={expense} symbol={symbol} members={members} currentUserId={currentUserId} onEdit={setEditingExpense} onDelete={setDeletingExpense} />
-                      </div>
-                    ))}
-                  </Bezel>
-                ) : (
-                  <EmptyTrip onAddExpense={() => setAddExpenseOpen(true)} tripId={trip.id} />
-                )
+                <>
+                  {isSolo && expenses.length > 0 && (
+                    <div className="flex items-center justify-between px-4 py-2.5 rounded-[14px] mb-4 bg-[var(--primary)]/10 text-[var(--primary-dk)]">
+                      <span className="text-[13px] font-semibold">
+                        {t('trip.solo.spentBanner', { amount: `${symbol}${totalSpent.toLocaleString()}` })}
+                      </span>
+                      <Link
+                        href={`/trips/${trip.id}/settings`}
+                        className="text-[12px] font-bold hover:underline underline-offset-2"
+                      >
+                        {t('trip.solo.inviteLinkLabel')}
+                      </Link>
+                    </div>
+                  )}
+                  {!isSolo && balanceKind !== 'settled' && expenses.length > 0 && (
+                    <div className={`flex items-center justify-between px-4 py-2.5 rounded-[14px] mb-4 ${
+                      balanceKind === 'owe'
+                        ? 'bg-[var(--destructive)]/10 text-[var(--destructive)]'
+                        : 'bg-[var(--primary)]/10 text-[var(--primary-dk)]'
+                    }`}>
+                      <span className="text-[13px] font-semibold">
+                        {t(
+                          balanceKind === 'owe' ? 'trip.balances.youOweAmount' : 'trip.balances.youAreOwedAmount',
+                          { amount: `${symbol}${Math.abs(balanceAmount).toLocaleString()}` }
+                        )}
+                      </span>
+                      <Link
+                        href={`/trips/${trip.id}/settle`}
+                        className="text-[12px] font-bold hover:underline underline-offset-2"
+                      >
+                        {t('trip.balances.settleUp')} →
+                      </Link>
+                    </div>
+                  )}
+                  {expenses.length > 0 ? (
+                    <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
+                      {expenses.map((expense, i) => (
+                        <div key={expense.id} className={i < expenses.length - 1 ? 'border-b border-[var(--border)]/60' : ''}>
+                          <ExpenseRow expense={expense} symbol={symbol} members={members} currentUserId={currentUserId} onEdit={setEditingExpense} onDelete={setDeletingExpense} />
+                        </div>
+                      ))}
+                    </Bezel>
+                  ) : (
+                    <EmptyTrip onAddExpense={() => setAddExpenseOpen(true)} tripId={trip.id} />
+                  )}
+                </>
               )}
 
               {activeTab === 'bal' && (
-                balanceKind === 'settled' ? (
+                isSolo ? (
+                  <Bezel radius="lg" shellPadding={1.5} innerClassName="p-14 text-center">
+                    <div className="mx-auto w-20 h-20 rounded-[28px] bg-[var(--primary)] flex items-center justify-center text-[40px] shadow-[0_8px_24px_rgba(31,201,160,0.4)] mb-6">
+                      <Users size={36} weight="fill" className="text-white" />
+                    </div>
+                    <h3 className="font-display text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">{t('trip.solo.title')}</h3>
+                    <p className="text-[14.5px] text-[var(--muted)] mt-2 max-w-[320px] mx-auto leading-relaxed font-medium">
+                      {t('trip.solo.body', { amount: `${symbol}${totalSpent.toLocaleString()}`, name: trip.name })}
+                    </p>
+                    <Link
+                      href={`/trips/${trip.id}/settings`}
+                      className="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[var(--primary)] text-white text-[13.5px] font-semibold shadow-[0_6px_16px_rgba(31,201,160,0.35)] hover:-translate-y-0.5 transition-all duration-300"
+                    >
+                      <Users size={14} weight="bold" />
+                      {t('trip.solo.inviteCta')}
+                    </Link>
+                  </Bezel>
+                ) : balanceKind === 'settled' ? (
                   <Bezel radius="lg" shellPadding={1.5} innerClassName="p-14 text-center">
                     <div className="mx-auto w-20 h-20 rounded-[28px] bg-[var(--primary)] flex items-center justify-center text-[40px] shadow-[0_8px_24px_rgba(31,201,160,0.4)] mb-6">
                       <Sparkle size={36} weight="fill" className="text-white" />
                     </div>
                     <h3 className="font-display text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)]">{t('trip.balances.settledUp')}</h3>
                     <p className="text-[14.5px] text-[var(--muted)] mt-2 max-w-[320px] mx-auto leading-relaxed font-medium">
-                      Nobody owes anyone in {trip.name}. Clear accounts, lasting friendships.
+                      {t('trip.balances.settledBody', { name: trip.name })}
                     </p>
                   </Bezel>
                 ) : (
@@ -207,18 +248,18 @@ export function TripDetailClient({
                       <span className="text-[12px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)]">{t('trip.balances.youAreOwed')}</span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--primary)]/10 text-[var(--primary-dk)] text-[12.5px] font-semibold">
                         <Sparkle size={10} weight="fill" />
-                        {simplifiedSettlements.length} {simplifiedSettlements.length === 1 ? 'payment' : 'payments'}
+                        {simplifiedSettlements.length} {simplifiedSettlements.length === 1 ? t('trip.balances.payment') : t('trip.balances.payments')}
                       </span>
                     </div>
                     <Bezel radius="lg" shellPadding={1.5} innerClassName="p-2 md:p-3 overflow-hidden">
-                      {simplifiedSettlements.map((s, i) => (
-                        <div key={i} className="flex items-center gap-3.5 p-3.5 border-b border-[var(--border)]/60 last:border-b-0">
+                      {simplifiedSettlements.map((s) => (
+                        <div key={`${s.from}-${s.to}`} className="flex items-center gap-3.5 p-3.5 border-b border-[var(--border)]/60 last:border-b-0">
                           <SettleAvatar name={s.fromName} size={40} />
                           <CaretRight size={14} weight="bold" className="text-[var(--muted-soft)]" />
                           <SettleAvatar name={s.toName} size={40} />
                           <div className="flex-1 min-w-0">
                             <p className="text-[14.5px] font-semibold text-[var(--foreground)]">
-                              {s.fromName} <span className="text-[var(--muted-soft)] font-normal">pays</span> {s.toName}
+                              {t('trip.balances.pays', { from: s.fromName, to: s.toName })}
                             </p>
                             <p className="font-numeric text-[13px] font-semibold text-[var(--muted)] mt-0.5">
                               {fmt(s.amount, symbol)}
@@ -233,7 +274,7 @@ export function TripDetailClient({
                             }`}
                             style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
                           >
-                            {s.to === currentUserId ? 'Collect' : 'Settle'}
+                            {s.to === currentUserId ? t('trip.balances.collect') : t('trip.balances.settleUp')}
                           </button>
                         </div>
                       ))}
@@ -253,25 +294,29 @@ export function TripDetailClient({
                 innerClassName="p-0 overflow-hidden"
               >
                 <div
-                  className={`p-7 text-white relative overflow-hidden ${
-                    balanceKind === 'owe' ? 'bg-[var(--destructive)]' : balanceKind === 'settled' ? 'bg-[var(--foreground)]' : 'bg-[var(--primary)]'
+                  className={`p-7 relative overflow-hidden ${
+                    balanceKind === 'owe'
+                      ? 'bg-[var(--destructive)] text-white'
+                      : balanceKind === 'settled'
+                      ? 'bg-[var(--foreground)] text-[var(--bg)]'
+                      : 'bg-[var(--primary)] text-white'
                   }`}
                 >
                   <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/15 blur-2xl" />
                   <p className="text-[11px] font-semibold tracking-[0.18em] uppercase opacity-80">
-                    Your net position
+                    {t('trip.balances.netPosition')}
                   </p>
                   <p className="font-display text-[44px] md:text-[56px] leading-[0.95] tracking-[-0.04em] font-semibold mt-3">
                     {balanceKind === 'settled' ? '$0' : `${balanceAmount > 0 ? '+' : '−'}${symbol}${Math.abs(balanceAmount).toLocaleString()}`}
                   </p>
                   <p className="text-[12.5px] font-semibold opacity-80 mt-1.5">
-                    {balanceKind === 'owe' ? 'You owe' : balanceKind === 'settled' ? 'All settled' : 'You\'re owed'}
+                    {balanceKind === 'owe' ? t('trip.balances.youOwe') : balanceKind === 'settled' ? t('trip.balances.allSettled') : t('trip.balances.youAreOwed')}
                   </p>
                 </div>
                 <div className="p-6 md:p-7">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)]">
-                      Total spent
+                      {t('trip.balances.totalSpent')}
                     </span>
                     <Receipt size={12} weight="regular" className="text-[var(--muted-soft)]" />
                   </div>
@@ -280,7 +325,7 @@ export function TripDetailClient({
                   </p>
                   <div className="h-px bg-[#E8E8E3]/60 my-5" />
                   <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--muted)] mb-3">
-                    Members
+                    {t('trip.members.title')}
                   </p>
                   <div className="flex flex-col gap-2.5">
                     {members.map((member) => (
@@ -291,7 +336,7 @@ export function TripDetailClient({
                         </span>
                         {member.user_id === currentUserId && (
                           <span className="text-[10.5px] font-semibold tracking-wide uppercase text-[var(--primary-dk)] bg-[var(--primary)]/10 px-2 py-1 rounded-full">
-                            You
+                            {t('trip.members.you')}
                           </span>
                         )}
                       </div>
@@ -302,7 +347,7 @@ export function TripDetailClient({
                     className="mt-5 inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-[var(--bg)] text-[var(--foreground)] text-[13.5px] font-semibold hover:bg-[#EAEAE3] transition-colors duration-300"
                   >
                     <Users size={14} weight="regular" />
-                    Invite crew
+                    {t('trip.members.add')}
                   </Link>
                 </div>
               </Bezel>
@@ -345,6 +390,7 @@ export function TripDetailClient({
         <SettleDialog
           open={settleOpen}
           onOpenChange={setSettleOpen}
+          tripId={trip.id}
           settleData={settleData}
           symbol={symbol}
           onSuccess={() => {
@@ -399,9 +445,16 @@ function ExpenseRow({
   onEdit,
   onDelete,
 }: ExpenseRowProps) {
+  const t = useT();
   const c = getCategoryInfo(expense.category);
-  const share = expense.amount / (members.length || 1);
-  const yourAmount = expense.paid_by === currentUserId ? expense.amount - share : -share;
+  // The current user's share of this expense, taken from the persisted splits
+  // (falling back to an equal division only for legacy expenses without splits).
+  const userShare =
+    expense.splits?.find((s) => s.user_id === currentUserId)?.amount ??
+    (expense.splits && expense.splits.length > 0
+      ? 0
+      : expense.amount / (members.length || 1));
+  const yourAmount = (expense.paid_by === currentUserId ? expense.amount : 0) - userShare;
 
   return (
     <div className="group flex items-center gap-3.5 w-full px-4 py-3.5 rounded-[18px] hover:bg-[var(--bg-elevated)] transition-all duration-500">
@@ -414,7 +467,7 @@ function ExpenseRow({
       <div className="flex-1 min-w-0">
         <p className="text-[15px] font-semibold text-[var(--foreground)] truncate">{expense.name}</p>
         <p className="text-[12.5px] text-[var(--muted)] font-medium mt-0.5">
-          {expense.payer?.full_name || 'Unknown'} paid
+          {t('trip.expenseRow.paidByName', { name: expense.payer?.full_name || '?' })}
         </p>
       </div>
       <div className="text-right">
@@ -422,21 +475,37 @@ function ExpenseRow({
           {symbol}{expense.amount.toFixed(2)}
         </p>
         <p className={`text-[11.5px] font-semibold mt-0.5 ${yourAmount >= 0 ? 'text-[var(--primary-dk)]' : 'text-[var(--destructive)]'}`}>
-          {yourAmount >= 0 ? 'You get' : 'You owe'} {symbol}{Math.abs(yourAmount).toFixed(0)}
+          {yourAmount >= 0 ? t('trip.expenseRow.youGet') : t('trip.balances.youOwe')} {symbol}{Math.abs(yourAmount).toFixed(0)}
         </p>
       </div>
-      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={() => onEdit(expense)}
-          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300"
+      {expense.receipt_url && (
+        <a
+          href={expense.receipt_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          aria-label={t('trip.expenseRow.viewReceipt', { name: expense.name })}
+          className="p-2 rounded-full text-[var(--muted)] hover:bg-[var(--bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          <PencilSimple size={14} weight="regular" className="text-[var(--muted)]" />
+          <Receipt size={15} weight="regular" aria-hidden="true" />
+        </a>
+      )}
+      <div className="flex gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={() => onEdit(expense)}
+          aria-label={`${t('common.edit')} ${expense.name}`}
+          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:opacity-100"
+        >
+          <PencilSimple size={14} weight="regular" className="text-[var(--muted)]" aria-hidden="true" />
         </button>
         <button
+          type="button"
           onClick={() => onDelete(expense)}
-          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300"
+          aria-label={`${t('common.delete')} ${expense.name}`}
+          className="p-2 rounded-full hover:bg-[var(--bg)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:opacity-100"
         >
-          <Trash size={14} weight="regular" className="text-[var(--muted)]" />
+          <Trash size={14} weight="regular" className="text-[var(--muted)]" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -455,7 +524,7 @@ function EmptyTrip({ onAddExpense, tripId }: { onAddExpense: () => void; tripId:
       </div>
       <h3 className="font-display text-[24px] font-semibold tracking-[-0.025em] text-[var(--foreground)] mt-5">{t('trip.empty.title')}</h3>
       <p className="text-[14.5px] text-[var(--muted)] font-medium mt-2 max-w-[320px] mx-auto leading-relaxed">
-        Log the first expense and we'll do the math for you.
+        {t('trip.empty.body')}
       </p>
       <div className="mt-6 inline-flex">
         <MagneticButton
@@ -464,7 +533,7 @@ function EmptyTrip({ onAddExpense, tripId }: { onAddExpense: () => void; tripId:
           size="md"
           icon="arrow-up-right"
         >
-          Add first expense
+          {t('trip.empty.cta')}
         </MagneticButton>
       </div>
     </Bezel>
@@ -529,96 +598,103 @@ function simplifyDebts(
 function SettleDialog({
   open,
   onOpenChange,
+  tripId,
   settleData,
   symbol,
   onSuccess,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  tripId: string;
   settleData: { from: string; to: string; amount: number; fromName: string; toName: string };
   symbol: string;
   onSuccess: () => void;
 }) {
+  const t = useT();
   const [method, setMethod] = React.useState<'cash' | 'transfer' | 'other'>('transfer');
+  const [saving, setSaving] = React.useState(false);
 
   const handleSettle = async () => {
+    setSaving(true);
     try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
+      const result = await recordSettlement(
+        tripId,
+        settleData.from,
+        settleData.to,
+        settleData.amount
+      );
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
 
-      await supabase.from('settlements').insert({
-        trip_id: '',
-        from_user_id: settleData.from,
-        to_user_id: settleData.to,
-        amount: settleData.amount,
-        created_by: user.id,
-      });
-
-      toast.success('Pago registrado');
+      toast.success(t('trip.settle.success'));
       onOpenChange(false);
       onSuccess();
     } catch (err) {
-      toast.error('Error al registrar pago');
+      toast.error(t('trip.settle.error'));
       console.error(err);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-[26px] p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b border-[#EAEFED]">
-          <DialogTitle className="font-display text-[20px] font-semibold text-[#1E2B28]">Registrar pago</DialogTitle>
+        <DialogHeader className="px-6 py-5 border-b border-[var(--border-soft)]">
+          <DialogTitle className="font-display text-[20px] font-semibold text-[var(--foreground)]">{t('trip.settle.title')}</DialogTitle>
         </DialogHeader>
 
         <div className="px-6 py-5">
           <div className="flex items-center justify-center gap-4 mb-5">
             <div className="text-center">
               <SettleAvatar name={settleData.fromName} size={56} />
-              <div className="text-[13px] font-bold text-[#1E2B28] mt-2">{settleData.fromName}</div>
+              <div className="text-[13px] font-bold text-[var(--foreground)] mt-2">{settleData.fromName}</div>
             </div>
             <div className="w-11 h-11 rounded-[44px] bg-[var(--primary)] flex items-center justify-center mb-6 shadow-[0_8px_18px_rgba(31,201,160,0.4)]">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </div>
             <div className="text-center">
               <SettleAvatar name={settleData.toName} size={56} />
-              <div className="text-[13px] font-bold text-[#1E2B28] mt-2">{settleData.toName}</div>
+              <div className="text-[13px] font-bold text-[var(--foreground)] mt-2">{settleData.toName}</div>
             </div>
           </div>
 
           <div className="text-center mb-5">
-            <p className="text-[13px] font-bold text-[#8A9994]">Monto a pagar</p>
-            <p className="font-numeric text-[46px] font-semibold text-[#1E2B28] mt-1">
-              <span className="text-[#8A9994] font-medium">{symbol}</span>
+            <p className="text-[13px] font-bold text-[var(--muted)]">{t('trip.settle.amountLabel')}</p>
+            <p className="font-numeric text-[46px] font-semibold text-[var(--foreground)] mt-1">
+              <span className="text-[var(--muted)] font-medium">{symbol}</span>
               {settleData.amount.toLocaleString()}
             </p>
-            <p className="text-[12.5px] font-bold text-[#12A382]">Salda toda la deuda con {settleData.toName} ✓</p>
+            <p className="text-[12.5px] font-bold text-[var(--primary-dk)]">{t('trip.settle.clearsDebt', { name: settleData.toName })}</p>
           </div>
 
           <div className="mb-4">
-            <Label className="text-[13px] font-bold text-[#4B5B57] mb-2 block">Método</Label>
-            <div className="flex gap-2">
+            <span className="text-[13px] font-bold text-[var(--foreground-soft)] mb-2 block" id="settle-method-label">{t('trip.settle.method')}</span>
+            <div className="flex gap-2" role="group" aria-labelledby="settle-method-label">
               {([
-                { id: 'cash', label: 'Efectivo', icon: '💵' },
-                { id: 'transfer', label: 'Transferencia', icon: '🏦' },
-                { id: 'other', label: 'Otro', icon: '📱' },
+                { id: 'cash', label: t('trip.settle.cash'), icon: '💵' },
+                { id: 'transfer', label: t('trip.settle.transfer'), icon: '🏦' },
+                { id: 'other', label: t('trip.settle.other'), icon: '📱' },
               ] as const).map((o) => {
                 const isSelected = o.id === method;
                 return (
                   <button
                     key={o.id}
+                    type="button"
                     onClick={() => setMethod(o.id)}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[13px] font-bold text-[13.5px] transition-all ${
+                    aria-pressed={isSelected}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-[13px] font-bold text-[13.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
                       isSelected
-                        ? 'bg-[var(--primary)] text-white border-2 border-[#1FC9A0]'
-                        : 'bg-[#F6F8F7] text-[#4B5B57] border-2 border-transparent'
+                        ? 'bg-[var(--primary)] text-white border-2 border-[var(--primary)]'
+                        : 'bg-[var(--bg)] text-[var(--foreground-soft)] border-2 border-transparent'
                     }`}
                   >
-                    <span>{o.icon}</span>
+                    <span aria-hidden="true">{o.icon}</span>
                     {o.label}
                   </button>
                 );
@@ -627,15 +703,17 @@ function SettleDialog({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t border-[#EAEFED]">
+        <DialogFooter className="px-6 py-4 border-t border-[var(--border-soft)]">
           <button
+            type="button"
             onClick={handleSettle}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-[15px] bg-[var(--primary)] text-white font-bold text-[15px] shadow-[0_10px_24px_rgba(31,201,160,0.4)] hover:shadow-[0_14px_30px_rgba(31,201,160,0.48)] hover:-translate-y-0.5 transition-all duration-150"
+            disabled={saving}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-[15px] bg-[var(--primary)] text-white font-bold text-[15px] shadow-[0_10px_24px_rgba(31,201,160,0.4)] hover:shadow-[0_14px_30px_rgba(31,201,160,0.48)] hover:-translate-y-0.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7" />
             </svg>
-            Marcar como pagado
+            {saving ? t('common.saving') : t('trip.settle.markPaid')}
           </button>
         </DialogFooter>
       </DialogContent>

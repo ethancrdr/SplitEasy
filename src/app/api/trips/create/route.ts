@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -20,6 +21,11 @@ export async function POST(request: Request) {
       typeof body.description === 'string' && body.description
         ? body.description.trim()
         : null;
+    const allowedGroupTypes = ['trip', 'household', 'couple', 'event', 'project', 'other'];
+    const groupType =
+      typeof body.groupType === 'string' && allowedGroupTypes.includes(body.groupType)
+        ? body.groupType
+        : 'trip';
 
     if (!name) {
       return NextResponse.json(
@@ -54,6 +60,7 @@ export async function POST(request: Request) {
         name,
         currency,
         description,
+        group_type: groupType,
         owner_id: user.id,
       })
       .select()
@@ -86,6 +93,7 @@ export async function POST(request: Request) {
       );
     }
 
+    revalidatePath('/dashboard');
     return NextResponse.json({ trip });
   } catch (error) {
     console.error('Create trip error:', error);

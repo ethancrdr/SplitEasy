@@ -29,6 +29,10 @@
     --destructive: #FF7A6B;
     --destructive-soft: #FFE9E5;
 
+    /* ===== Shadcn token aliases ===== */
+    --card: #FFFFFF;
+    --card-foreground: #0A0A0A;
+
     /* ===== Radii — soft structuralism uses larger squircle ===== */
     --radius: 20px;
     --radius-sm: 12px;
@@ -66,6 +70,10 @@
     /* ===== Coral (preserved) ===== */
     --destructive: #FF8A7C;
     --destructive-soft: rgba(255, 122, 107, 0.14);
+
+    /* ===== Shadcn token aliases ===== */
+    --card: #161616;
+    --card-foreground: #F5F5F2;
   }
 
   * {

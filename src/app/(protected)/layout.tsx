@@ -19,6 +19,7 @@ import {
 import { useT } from '@/lib/i18n/I18nProvider';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
+import { NotificationsPanel } from '@/components/ui/notifications-panel';
 
 interface User {
   id: string;
@@ -120,7 +121,7 @@ export default function ProtectedLayout({
       {/* Desktop sidebar */}
       <aside className="w-[260px] flex-shrink-0 flex flex-col border-r border-[var(--border)] bg-[var(--surface)]/40 backdrop-blur-2xl max-lg:hidden">
         <div className="px-6 pt-6 pb-4">
-          <Link href="/dashboard" className="flex items-center gap-2.5 group">
+          <Link href="/dashboard" prefetch={false} className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 rounded-full bg-[var(--foreground)] flex items-center justify-center transition-transform duration-500 group-hover:rotate-180" style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}>
               <ArrowsLeftRight size={14} weight="bold" className="text-[var(--bg)]" />
             </div>
@@ -142,6 +143,7 @@ export default function ProtectedLayout({
             <span className="flex-1 text-left">{t('nav.search')}</span>
             <kbd className="px-1.5 h-5 rounded-md bg-[var(--surface)] border border-[var(--border)] text-[10.5px] font-bold text-[var(--muted)]">⌘K</kbd>
           </button>
+          <NotificationsPanel />
           <ThemeToggle />
         </div>
 
@@ -153,6 +155,7 @@ export default function ProtectedLayout({
               <Link
                 key={item.id}
                 href={item.id}
+                prefetch={false}
                 className={cn(
                   'group flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[13.5px] font-semibold transition-all duration-500',
                   isActive
@@ -163,9 +166,6 @@ export default function ProtectedLayout({
               >
                 <Icon size={18} weight={isActive ? 'fill' : 'regular'} />
                 <span>{item.label}</span>
-                {item.id === '/activity' && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--destructive)] pulse-soft" />
-                )}
               </Link>
             );
           })}
@@ -174,6 +174,7 @@ export default function ProtectedLayout({
         <div className="p-4">
           <Link
             href="/trips/new"
+            prefetch={false}
             className="group flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-[13.5px] font-semibold shadow-[0_4px_12px_rgba(31,201,160,0.32)] hover:shadow-[0_6px_16px_rgba(31,201,160,0.42)] hover:-translate-y-0.5 transition-all duration-500"
             style={{ transitionTimingFunction: 'cubic-bezier(0.32,0.72,0,1)' }}
           >
@@ -188,6 +189,7 @@ export default function ProtectedLayout({
           </div>
           <Link
             href="/profile"
+            prefetch={false}
             className="flex items-center gap-3 px-2 py-2 rounded-full hover:bg-[var(--surface)] transition-colors duration-300"
           >
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1FC9A0] to-[#9B8CFF] flex items-center justify-center text-white text-[12px] font-semibold ring-[2px] ring-[var(--surface)]">
@@ -216,7 +218,7 @@ export default function ProtectedLayout({
       {/* Mobile top + bottom */}
       <div className="flex-1 flex flex-col min-w-0 lg:hidden">
         <header className="sticky top-0 z-40 flex items-center gap-3 px-4 py-3 bg-[var(--surface)]/85 backdrop-blur-2xl border-b border-[var(--border)]">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
+          <Link href="/dashboard" prefetch={false} className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-[var(--foreground)] flex items-center justify-center">
               <ArrowsLeftRight size={14} weight="bold" className="text-[var(--bg)]" />
             </div>
@@ -227,13 +229,7 @@ export default function ProtectedLayout({
           <div className="flex-1" />
           <LanguageSwitcher compact />
           <ThemeToggle />
-          <button
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] hover:bg-[var(--surface)] transition-colors duration-300 relative"
-            aria-label="Notifications"
-          >
-            <Bell size={18} weight="regular" />
-            <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-[var(--destructive)] pulse-soft" />
-          </button>
+          <NotificationsPanel />
         </header>
 
         <main className="flex-1 overflow-auto pb-24">{children}</main>
@@ -246,6 +242,7 @@ export default function ProtectedLayout({
               <Link
                 key={item.id}
                 href={item.id}
+                prefetch={false}
                 className="flex flex-col items-center gap-1 py-1.5 px-3 min-w-[60px] relative"
               >
                 {isActive && (

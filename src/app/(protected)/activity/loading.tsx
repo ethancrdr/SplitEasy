@@ -2,7 +2,7 @@ import { ActivityItemSkeleton } from '@/components/ui/skeleton';
 
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#F6F8F7]">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-[1120px] mx-auto px-10 py-9 pb-20">
         <div className="mb-7">
           <div className="h-8 w-32 shimmer rounded-md" />

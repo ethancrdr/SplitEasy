@@ -5,9 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArrowLeft, Check, ArrowRight } from 'lucide-react';
-import { formatCurrency, getInitials } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
+import { calculateNetBalances, calculateMinTransactions } from '@/lib/balance';
+import { formatMoney } from '@/lib/currency';
 import { SettleButton } from './SettleButton';
-import type { Transaction, Profile } from '@/types';
+import type { Profile, Expense, TripMember } from '@/types';
+import type { CurrencyCode } from '@/lib/constants';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -41,13 +44,8 @@ export default async function SettlePage({ params }: PageProps) {
 
   const { data: expenses } = await supabase
     .from('expenses')
-    .select('*')
+    .select('*, splits:expense_splits(*)')
     .eq('trip_id', id);
-
-  const transactions = calculateMinTransactions(
-    expenses || [],
-    trip.trip_members || []
-  );
 
   const { data: settlements } = await supabase
     .from('settlements')
@@ -55,10 +53,21 @@ export default async function SettlePage({ params }: PageProps) {
     .eq('trip_id', id)
     .order('settled_at', { ascending: false });
 
-  const members = trip.trip_members || [];
-  const currencySymbols: Record<string, string> = {
-    USD: '$', EUR: '€', GBP: '£', CRC: '₡', MXN: '$', COP: '$'
-  };
+  const tripMembers = (trip.trip_members || []) as TripMember[];
+  const profiles = new Map<string, Profile>();
+  tripMembers.forEach((m) => {
+    if (m.profile) profiles.set(m.user_id, m.profile);
+  });
+  const balances = calculateNetBalances(
+    (expenses as Expense[]) || [],
+    tripMembers.map((m) => m.user_id),
+    profiles,
+    (settlements ?? []).map(s => ({ from_user_id: s.from_user_id, to_user_id: s.to_user_id, amount: s.amount }))
+  );
+  const transactions = calculateMinTransactions(balances);
+
+  const members = tripMembers;
+  const currency = trip.currency as CurrencyCode;
 
   return (
     <div className="min-h-screen bg-background">
@@ -78,8 +87,8 @@ export default async function SettlePage({ params }: PageProps) {
 
         {transactions.length > 0 ? (
           <div className="space-y-4">
-            {transactions.map((tx, i) => (
-              <Card key={i}>
+            {transactions.map((tx) => (
+              <Card key={`${tx.from_user_id}-${tx.to_user_id}`}>
                 <CardContent className="flex items-center gap-4 p-6">
                   <Avatar className="h-12 w-12">
                     <AvatarImage src={tx.from_profile?.avatar_url ?? undefined} />
@@ -94,7 +103,7 @@ export default async function SettlePage({ params }: PageProps) {
                   <div className="flex items-center gap-3">
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
                     <span className="text-xl font-bold text-primary">
-                      {currencySymbols[trip.currency]}{tx.amount.toFixed(2)}
+                      {formatMoney(tx.amount, currency)}
                     </span>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
                   </div>
@@ -152,7 +161,7 @@ export default async function SettlePage({ params }: PageProps) {
                     </span>
                     <span className="text-sm text-muted-foreground">paid</span>
                     <span className="font-medium">
-                      {currencySymbols[trip.currency]}{settlement.amount.toFixed(2)}
+                      {formatMoney(settlement.amount, currency)}
                     </span>
                     <span className="text-sm text-muted-foreground">to</span>
                     <span className="text-sm">
@@ -167,64 +176,4 @@ export default async function SettlePage({ params }: PageProps) {
       </div>
     </div>
   );
-}
-
-function calculateMinTransactions(
-  expenses: { paid_by: string; amount: number }[],
-  members: { user_id: string; profile?: Profile }[]
-): Transaction[] {
-  const balances: Record<string, number> = {};
-  members.forEach((m) => {
-    balances[m.user_id] = 0;
-  });
-
-  expenses.forEach((expense) => {
-    if (balances[expense.paid_by] !== undefined) {
-      balances[expense.paid_by] += expense.amount;
-    }
-    const splitAmount = expense.amount / members.length;
-    members.forEach((m) => {
-      if (balances[m.user_id] !== undefined) {
-        balances[m.user_id] -= splitAmount;
-      }
-    });
-  });
-
-  const creditors: { user_id: string; amount: number; profile?: Profile }[] = [];
-  const debtors: { user_id: string; amount: number; profile?: Profile }[] = [];
-
-  members.forEach((m) => {
-    if (balances[m.user_id] > 0.01) {
-      creditors.push({ user_id: m.user_id, amount: balances[m.user_id], profile: m.profile });
-    } else if (balances[m.user_id] < -0.01) {
-      debtors.push({ user_id: m.user_id, amount: -balances[m.user_id], profile: m.profile });
-    }
-  });
-
-  const transactions: Transaction[] = [];
-
-  while (creditors.length > 0 && debtors.length > 0) {
-    const creditor = creditors[0];
-    const debtor = debtors[0];
-
-    const amount = Math.min(creditor.amount, debtor.amount);
-
-    if (amount > 0.01) {
-      transactions.push({
-        from_user_id: debtor.user_id,
-        to_user_id: creditor.user_id,
-        amount: Math.round(amount * 100) / 100,
-        from_profile: debtor.profile,
-        to_profile: creditor.profile,
-      });
-    }
-
-    creditor.amount -= amount;
-    debtor.amount -= amount;
-
-    if (creditor.amount < 0.01) creditors.shift();
-    if (debtor.amount < 0.01) debtors.shift();
-  }
-
-  return transactions;
 }
